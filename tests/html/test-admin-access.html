@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Access Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; border-color: #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+        .warning { background: #fff3cd; color: #856404; border-color: #ffeaa7; }
+        .info { background: #d1ecf1; color: #0c5460; border-color: #bee5eb; }
+        button { background: #007bff; color: white; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; margin: 5px; }
+        button:hover { background: #0056b3; }
+        .endpoint-test { margin: 10px 0; padding: 10px; border-left: 3px solid #007bff; background: #f8f9fa; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>Admin Access Test</h1>
+    
+    <div class="test-section info">
+        <h3>Instructions:</h3>
+        <p>1. First login with admin credentials</p>
+        <p>2. Then test the security endpoints</p>
+        <p>3. Check if you have proper admin access</p>
+    </div>
+    
+    <!-- Login Section -->
+    <div class="test-section">
+        <h3>Step 1: Login</h3>
+        <input type="email" id="email" placeholder="Email" value="admin@example.com" style="margin: 5px; padding: 8px; width: 200px;">
+        <input type="password" id="password" placeholder="Password" value="admin123" style="margin: 5px; padding: 8px; width: 200px;">
+        <button onclick="testLogin()">Login</button>
+        <div id="loginResult"></div>
+    </div>
+    
+    <!-- User Info Section -->
+    <div class="test-section">
+        <h3>Step 2: Check Current User</h3>
+        <button onclick="checkCurrentUser()">Check Current User Info</button>
+        <div id="userResult"></div>
+    </div>
+    
+    <!-- Security Endpoints Section -->
+    <div class="test-section">
+        <h3>Step 3: Test Security Endpoints</h3>
+        <button onclick="testSecurityEndpoints()">Test All Security Endpoints</button>
+        <div id="securityResults"></div>
+    </div>
+    
+    <script>
+        let authToken = localStorage.getItem('authToken');
+        
+        async function testLogin() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const resultDiv = document.getElementById('loginResult');
+            
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    authToken = data.token;
+                    localStorage.setItem('authToken', authToken);
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            <h4>Login Successful!</h4>
+                            <p><strong>User:</strong> ${data.user.name} (${data.user.email})</p>
+                            <p><strong>Role:</strong> ${data.user.role}</p>
+                            <p><strong>Status:</strong> ${data.user.status}</p>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error">
+                            <h4>Login Failed</h4>
+                            <p><strong>Status:</strong> ${response.status}</p>
+                            <p><strong>Error:</strong> ${data.error}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error"><h4>Network Error</h4><p>${error.message}</p></div>`;
+            }
+        }
+        
+        async function checkCurrentUser() {
+            const resultDiv = document.getElementById('userResult');
+            
+            if (!authToken) {
+                resultDiv.innerHTML = '<div class="warning">Please login first!</div>';
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/auth/me', {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            <h4>Current User Info:</h4>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error">
+                            <h4>Failed to get user info</h4>
+                            <p><strong>Status:</strong> ${response.status}</p>
+                            <p><strong>Error:</strong> ${data.error}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error"><h4>Network Error</h4><p>${error.message}</p></div>`;
+            }
+        }
+        
+        async function testSecurityEndpoints() {
+            const resultDiv = document.getElementById('securityResults');
+            
+            if (!authToken) {
+                resultDiv.innerHTML = '<div class="warning">Please login first!</div>';
+                return;
+            }
+            
+            const endpoints = [
+                { name: 'Enhanced Security Metrics', url: '/api/admin/enhanced-security-metrics' },
+                { name: 'Locked Accounts', url: '/api/admin/security/locked-accounts' },
+                { name: 'Failed Attempts', url: '/api/admin/security/failed-attempts' },
+                { name: 'Security Alerts', url: '/api/admin/security/alerts' },
+                { name: 'Login History', url: '/api/admin/login-history' },
+                { name: 'Security Audit Logs', url: '/api/admin/security-audit-logs' }
+            ];
+            
+            resultDiv.innerHTML = '<h4>Testing Security Endpoints...</h4>';
+            
+            for (const endpoint of endpoints) {
+                try {
+                    const response = await fetch(endpoint.url, {
+                        headers: { 'Authorization': `Bearer ${authToken}` }
+                    });
+                    
+                    const data = await response.json();
+                    const statusClass = response.ok ? 'success' : 'error';
+                    
+                    resultDiv.innerHTML += `
+                        <div class="endpoint-test ${statusClass}">
+                            <strong>${endpoint.name}</strong> - Status: ${response.status}
+                            ${response.ok ? 
+                                `<p>�� Success - Data received</p>` : 
+                                `<p>❌ Error: ${data.error || 'Unknown error'}</p>`
+                            }
+                        </div>
+                    `;
+                } catch (error) {
+                    resultDiv.innerHTML += `
+                        <div class="endpoint-test error">
+                            <strong>${endpoint.name}</strong> - Network Error
+                            <p>❌ ${error.message}</p>
+                        </div>
+                    `;
+                }
+            }
+        }
+        
+        // Auto-load user info if token exists
+        if (authToken) {
+            checkCurrentUser();
+        }
+    </script>
+</body>
+</html>

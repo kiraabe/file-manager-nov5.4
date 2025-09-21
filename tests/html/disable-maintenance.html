@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disable Maintenance Mode</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #c82333;
+        }
+        .enable {
+            background: #28a745;
+        }
+        .enable:hover {
+            background: #218838;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛠️ Maintenance Mode Control</h1>
+        <p>Use this page to quickly enable or disable maintenance mode for testing.</p>
+        
+        <button onclick="disableMaintenanceMode()">🟢 Disable Maintenance Mode</button>
+        <button onclick="enableMaintenanceMode()" class="enable">🔴 Enable Maintenance Mode</button>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function loginAsAdmin() {
+            const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    email: 'admin@example.com',
+                    password: 'admin123'
+                })
+            });
+            
+            if (response.ok) {
+                const data = await response.json();
+                return data.token;
+            }
+            throw new Error('Failed to login as admin');
+        }
+
+        async function disableMaintenanceMode() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '⏳ Disabling maintenance mode...';
+            
+            try {
+                const token = await loginAsAdmin();
+                
+                const response = await fetch('/api/admin/maintenance/toggle', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        enable: false,
+                        message: 'System is back online!'
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    resultDiv.innerHTML = `✅ <strong>Success!</strong> ${data.message}`;
+                    resultDiv.style.background = '#d4edda';
+                    resultDiv.style.border = '1px solid #c3e6cb';
+                    resultDiv.style.color = '#155724';
+                } else {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Failed to disable maintenance mode');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                resultDiv.innerHTML = `❌ <strong>Error:</strong> ${error.message}`;
+                resultDiv.style.background = '#f8d7da';
+                resultDiv.style.border = '1px solid #f5c6cb';
+                resultDiv.style.color = '#721c24';
+            }
+        }
+
+        async function enableMaintenanceMode() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '⏳ Enabling maintenance mode...';
+            
+            try {
+                const token = await loginAsAdmin();
+                
+                const response = await fetch('/api/admin/maintenance/toggle', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        enable: true,
+                        message: 'System is under maintenance. Please check back later.'
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    resultDiv.innerHTML = `✅ <strong>Success!</strong> ${data.message}`;
+                    resultDiv.style.background = '#fff3cd';
+                    resultDiv.style.border = '1px solid #ffeaa7';
+                    resultDiv.style.color = '#856404';
+                } else {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Failed to enable maintenance mode');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                resultDiv.innerHTML = `❌ <strong>Error:</strong> ${error.message}`;
+                resultDiv.style.background = '#f8d7da';
+                resultDiv.style.border = '1px solid #f5c6cb';
+                resultDiv.style.color = '#721c24';
+            }
+        }
+    </script>
+</body>
+</html>

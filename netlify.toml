@@ -1,0 +1,30 @@
+[build]
+  command = "npm run build:client"
+  functions = "netlify/functions"
+  publish = "dist/spa"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  external_node_modules = ["express", "sequelize", "sqlite3"]
+  node_bundler = "esbuild"
+  
+[[redirects]]
+  force = true
+  from = "/api/*"
+  status = 200
+  to = "/.netlify/functions/api/:splat"
+
+# Catch-all for React Router
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+  conditions = {Role = ["user", "admin"], Country = ["!us"]}
+
+# Basic redirect for SPA
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

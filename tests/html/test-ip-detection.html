@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IP Detection Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .result {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px;
+            margin-top: 10px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .error {
+            color: #dc3545;
+            background: #f8d7da;
+            border-color: #f5c6cb;
+        }
+        .success {
+            color: #155724;
+            background: #d4edda;
+            border-color: #c3e6cb;
+        }
+        .login-form {
+            margin-bottom: 20px;
+        }
+        .login-form input {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 IP Detection & Login Security Test</h1>
+        <p>This page tests the enhanced IP detection and geolocation features for login security.</p>
+        
+        <h3>Step 1: Test IP Detection</h3>
+        <button onclick="testIpDetection()">🌐 Test IP Detection</button>
+        <div id="ipResult" class="result" style="display:none;"></div>
+        
+        <h3>Step 2: Test Login with Enhanced Security</h3>
+        <div class="login-form">
+            <input type="email" id="email" placeholder="Email (try: admin@addisababa.city)" value="admin@addisababa.city">
+            <input type="password" id="password" placeholder="Password (try: admin123)" value="admin123">
+            <button onclick="testLogin()">🔐 Test Login with IP Tracking</button>
+        </div>
+        <div id="loginResult" class="result" style="display:none;"></div>
+        
+        <h3>Step 3: View Security Audit Logs</h3>
+        <button onclick="testSecurityAudit()">📊 View Security Audit Logs</button>
+        <div id="auditResult" class="result" style="display:none;"></div>
+    </div>
+
+    <script>
+        async function testIpDetection() {
+            const resultDiv = document.getElementById('ipResult');
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = '🔄 Testing IP detection...';
+            resultDiv.className = 'result';
+            
+            try {
+                const response = await fetch('/api/debug/ip');
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = '✅ IP Detection Results:\n\n' + JSON.stringify(data.data, null, 2);
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = '❌ Error: ' + (data.error || 'Unknown error');
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '❌ Network Error: ' + error.message;
+            }
+        }
+        
+        async function testLogin() {
+            const resultDiv = document.getElementById('loginResult');
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = '🔄 Testing login with enhanced security tracking...';
+            resultDiv.className = 'result';
+            
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = '✅ Login Successful with Enhanced Security Data:\n\n' + JSON.stringify(data, null, 2);
+                    
+                    // Store token for audit test
+                    if (data.token) {
+                        localStorage.setItem('authToken', data.token);
+                    }
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = '❌ Login Failed: ' + (data.error || 'Unknown error') + '\n\nResponse:\n' + JSON.stringify(data, null, 2);
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '❌ Network Error: ' + error.message;
+            }
+        }
+        
+        async function testSecurityAudit() {
+            const resultDiv = document.getElementById('auditResult');
+            const token = localStorage.getItem('authToken');
+            
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = '🔄 Fetching security audit logs...';
+            resultDiv.className = 'result';
+            
+            if (!token) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '❌ Please login first to test security audit logs';
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/admin/security-audit-logs?limit=10', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = '✅ Security Audit Logs (showing IP and geolocation data):\n\n' + JSON.stringify(data, null, 2);
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = '❌ Error fetching audit logs: ' + (data.error || 'Unknown error') + '\n\nResponse:\n' + JSON.stringify(data, null, 2);
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '❌ Network Error: ' + error.message;
+            }
+        }
+        
+        // Auto-test IP detection on page load
+        window.onload = function() {
+            testIpDetection();
+        };
+    </script>
+</body>
+</html>

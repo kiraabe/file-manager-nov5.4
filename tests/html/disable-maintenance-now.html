@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disable Maintenance Mode</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .success {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .error {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🔧 Maintenance Mode Control</h1>
+        <p>Click the button below to disable maintenance mode and allow users to login.</p>
+        
+        <button onclick="disableMaintenanceMode()">Disable Maintenance Mode</button>
+        <button onclick="checkStatus()">Check Current Status</button>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function disableMaintenanceMode() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '⏳ Disabling maintenance mode...';
+            resultDiv.className = '';
+
+            try {
+                const response = await fetch('/api/disable-maintenance', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    resultDiv.innerHTML = '✅ ' + data.message;
+                    resultDiv.className = 'success';
+                    setTimeout(() => {
+                        window.location.href = '/login';
+                    }, 2000);
+                } else {
+                    resultDiv.innerHTML = '❌ ' + data.error;
+                    resultDiv.className = 'error';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = '❌ Error: ' + error.message;
+                resultDiv.className = 'error';
+            }
+        }
+
+        async function checkStatus() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '⏳ Checking status...';
+            resultDiv.className = '';
+
+            try {
+                const response = await fetch('/api/ping');
+                const data = await response.json();
+                
+                resultDiv.innerHTML = '📊 Server Status: ' + data.message + '<br>🕐 ' + data.timestamp;
+                resultDiv.className = 'success';
+            } catch (error) {
+                resultDiv.innerHTML = '❌ Error checking status: ' + error.message;
+                resultDiv.className = 'error';
+            }
+        }
+
+        // Auto-disable on page load
+        window.addEventListener('load', () => {
+            disableMaintenanceMode();
+        });
+    </script>
+</body>
+</html>

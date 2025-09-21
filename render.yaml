@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: file-manager
+    env: node
+    plan: free
+    buildCommand: npm run build
+    startCommand: node scripts/start-production.js
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        value: postgresql://neondb_owner:npg_n6oDk3zYMILX@ep-young-block-aeu499u8-pooler.c-2.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+      - key: JWT_SECRET
+        value: f8a3c4e6b2d7f1a9c5e8b3f6a2d4c7e9b1f5a8c3e6b9d2f7a4c8e1b5f9a2d6c3e7
+      - key: SENDGRID_API_KEY
+        sync: false
+      - key: SENDGRID_FROM_EMAIL
+        value: noreply@yourapp.com
+      - key: FRONTEND_URL
+        value: https://file-manager.onrender.com
+      - key: BASE_URL
+        value: https://file-manager.onrender.com

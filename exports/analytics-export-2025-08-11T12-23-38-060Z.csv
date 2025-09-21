@@ -1,0 +1,15 @@
+# Analytics Export Report
+# Generated: 2025-08-11T12:23:38.060Z
+# Date Range: 2025-07-12T12:23:38.046Z to 2025-08-11T12:23:38.046Z
+# Categories: file-analytics
+
+
+## FILEANALYTICS - FILEACTIVITIES
+activity_id,file_id,file_name,file_type,file_size,user_id,user_name,user_email,action,ip_address,user_agent,details,timestamp
+d1c5544c-012d-481d-81ef-a25b16bcbf84,,N/A,N/A,0,8b85f2c9-ba20-44c2-9062-0a683a0407ed,Admin User,admin@example.com,login,196.189.119.2,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36","Successful login from Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36",
+
+## FILEANALYTICS - FILES
+No data available for this period.
+
+## FILEANALYTICS - SHAREDFILES
+No data available for this period.

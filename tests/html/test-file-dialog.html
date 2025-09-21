@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test File Upload Dialog</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        .instructions {
+            background: #f0f8ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>File Upload Dialog Test</h1>
+    
+    <div class="instructions">
+        <h3>Testing Instructions:</h3>
+        <p>To test the unsupported file dialog:</p>
+        <ol>
+            <li><strong>Log in to the application</strong> (use admin@example.com / admin123)</li>
+            <li><strong>Go to the Dashboard</strong> (main file manager page)</li>
+            <li><strong>Try uploading unsupported files</strong> using one of these methods:
+                <ul>
+                    <li>Drag and drop an image file (JPG, PNG, GIF)</li>
+                    <li>Drag and drop a video file (MP4, AVI)</li>
+                    <li>Drag and drop an archive file (ZIP, RAR)</li>
+                    <li>Click the upload button and select unsupported files</li>
+                </ul>
+            </li>
+            <li><strong>Expected result:</strong> A dialog should appear with the message:<br>
+                <em>"Unsupported file type. Please upload only the allowed formats (PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT, CSV, JSON, XML, DWG, DXF)."</em>
+            </li>
+        </ol>
+    </div>
+
+    <div class="test-section">
+        <h3>✅ Supported File Types (should upload successfully):</h3>
+        <ul>
+            <li><strong>Documents:</strong> PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX</li>
+            <li><strong>Text & Data:</strong> TXT, CSV, JSON, XML</li>
+            <li><strong>CAD:</strong> DWG, DXF</li>
+        </ul>
+    </div>
+
+    <div class="test-section">
+        <h3>❌ Unsupported File Types (should trigger dialog):</h3>
+        <ul>
+            <li><strong>Images:</strong> JPG, PNG, GIF, BMP, SVG</li>
+            <li><strong>Videos:</strong> MP4, AVI, MOV, WMV</li>
+            <li><strong>Audio:</strong> MP3, WAV, FLAC</li>
+            <li><strong>Archives:</strong> ZIP, RAR, 7Z</li>
+            <li><strong>Executables:</strong> EXE, DMG, PKG</li>
+            <li><strong>Other:</strong> Any file not in the supported list</li>
+        </ul>
+    </div>
+
+    <div class="test-section">
+        <h3>🔧 Technical Details:</h3>
+        <p>The system now uses manual file validation instead of relying on react-dropzone's accept prop. This ensures:</p>
+        <ul>
+            <li>All files reach the validation logic</li>
+            <li>Unsupported files trigger the dialog immediately</li>
+            <li>The exact required message is displayed</li>
+            <li>Files are rejected without being stored</li>
+        </ul>
+    </div>
+
+    <div class="test-section">
+        <h3>🚀 Quick Access:</h3>
+        <p><a href="http://localhost:8080" target="_blank">→ Open Application Dashboard</a></p>
+        <p>Login: admin@example.com / admin123</p>
+    </div>
+</body>
+</html>

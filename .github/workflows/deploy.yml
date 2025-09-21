@@ -1,0 +1,56 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches: [ glow-nest ]
+  pull_request:
+    branches: [ glow-nest ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+        cache: 'npm'
+    
+    - name: Install dependencies
+      run: npm ci
+    
+    - name: Run tests
+      run: npm test
+    
+    - name: Build application
+      run: npm run build
+
+  deploy-fly:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/glow-nest'
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - uses: superfly/flyctl-actions/setup-flyctl@master
+    
+    - name: Deploy to Fly.io
+      run: flyctl deploy --remote-only
+      env:
+        FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+  deploy-render:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/glow-nest'
+    
+    steps:
+    - name: Deploy to Render
+      uses: fjogeleit/http-request-action@v1
+      with:
+        url: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        method: 'POST'

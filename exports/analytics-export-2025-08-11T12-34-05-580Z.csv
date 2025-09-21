@@ -1,0 +1,54 @@
+# Analytics Export Report
+# Generated: 2025-08-11T12:34:05.580Z
+# Date Range: 2025-07-12T12:34:05.553Z to 2025-08-11T12:34:05.553Z
+# Categories: file-analytics, user-activity, user-management, department-management, security-audit
+
+
+## FILEANALYTICS - FILEACTIVITIES
+activity_id,file_id,file_name,file_type,file_size,user_id,user_name,user_email,action,ip_address,user_agent,details,timestamp
+d1c5544c-012d-481d-81ef-a25b16bcbf84,,N/A,N/A,0,8b85f2c9-ba20-44c2-9062-0a683a0407ed,Admin User,admin@example.com,login,196.189.119.2,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36","Successful login from Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36",
+
+## FILEANALYTICS - FILES
+No data available for this period.
+
+## FILEANALYTICS - SHAREDFILES
+No data available for this period.
+
+## USERACTIVITY
+activity_id,user_id,user_name,user_email,user_role,department_id,action,file_id,file_name,ip_address,user_agent,details,timestamp
+d1c5544c-012d-481d-81ef-a25b16bcbf84,8b85f2c9-ba20-44c2-9062-0a683a0407ed,Admin User,admin@example.com,admin,1,login,,N/A,196.189.119.2,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36","Successful login from Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36",
+
+## USERMANAGEMENT
+user_id,name,email,role,status,department_id,department_name,department_type,department_level,bio,last_login_at,force_password_change,email_notifications,share_notifications,upload_notifications,activity_digest,security_alerts,profile_visible,activity_visible,allow_file_sharing,show_online_status,auto_delete_old_files,auto_delete_days,max_file_size,compression_enabled,storage_limit,created_at,updated_at
+c4c66a51-aeed-4eb9-8eab-05ff1084145c,Alice Johnson,alice@example.com,user,active,2,Main Office,main_office,1,N/A,Never,No,Yes,Yes,No,Yes,Yes,Yes,No,Yes,Yes,No,30,10,Yes,Unlimited,,
+8b85f2c9-ba20-44c2-9062-0a683a0407ed,Admin User,admin@example.com,admin,active,1,System Administrator,admin,N/A,N/A,2025-08-11T12:23:24.857Z,No,Yes,Yes,No,Yes,Yes,Yes,No,Yes,Yes,No,30,10,Yes,Unlimited,,
+
+## DEPARTMENTMANAGEMENT
+department_id,name,parent_id,parent_name,level,department_type,storage_limit,user_count,created_at,updated_at
+13,Branch Landholding Professional Team 3,10,Landholding Verification Officer,4,branch_office,Unlimited,0,,
+12,Branch Landholding Professional Team 2,10,Landholding Verification Officer,4,branch_office,Unlimited,0,,
+11,Branch Landholding Professional Team 1,10,Landholding Verification Officer,4,branch_office,Unlimited,0,,
+10,Landholding Verification Officer,9,Branch Office Management,3,branch_office,Unlimited,0,,
+9,Branch Office Management,3,Branch Office,2,branch_office,Unlimited,0,,
+8,Landholding Professional Team 3,5,Landholding Adjustment Team (ይዞታ ማስተካከል ቡድን),4,main_office,Unlimited,0,,
+7,Landholding Professional Team 2,5,Landholding Adjustment Team (ይዞታ ማስተካከል ቡድን),4,main_office,Unlimited,0,,
+6,Landholding Professional Team 1,5,Landholding Adjustment Team (ይዞታ ማስተካከል ቡድን),4,main_office,Unlimited,0,,
+5,Landholding Adjustment Team (ይዞታ ማስተካከል ቡድን),4,Landholding Development Management Officer,3,main_office,Unlimited,0,,
+4,Landholding Development Management Officer,2,Main Office,2,main_office,Unlimited,0,,
+3,Branch Office,None,None,1,branch_office,Unlimited,0,,
+2,Main Office,None,None,1,main_office,Unlimited,1,,
+1,System Administrator,None,None,0,admin,Unlimited,1,,
+
+## SECURITYAUDIT
+audit_id,user_id,user_name,user_email,user_role,event_type,details,ip_address,user_agent,severity,timestamp
+c8557c43-32ea-438e-b269-ecf52fb67f8f,8b85f2c9-ba20-44c2-9062-0a683a0407ed,Admin User,admin@example.com,admin,successful_login,Successful login,::ffff:127.0.0.1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36",low,
+1754915172631-562m9qe2i,N/A,N/A,admin@example.com,N/A,successful_login,Admin login successful,192.168.1.100,Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36,low,
+1754915002840-84bbgluib,N/A,N/A,admin@example.com,N/A,successful_login,Admin login successful,192.168.1.100,Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36,low,
+1754915172634-1yc7961ex,N/A,N/A,alice@example.com,N/A,failed_login,Invalid password,192.168.1.101,Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36,medium,
+1754915002844-39zkps5kb,N/A,N/A,alice@example.com,N/A,failed_login,Invalid password,192.168.1.101,Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36,medium,
+1754915172640-93j61nkio,N/A,N/A,unknown@hackemail.com,N/A,failed_login,Repeated failed login attempts from suspicious IP,10.0.0.1,curl/7.68.0,high,
+1754915002910-p9ovvndp6,N/A,N/A,unknown@hackemail.com,N/A,failed_login,Repeated failed login attempts from suspicious IP,10.0.0.1,curl/7.68.0,high,
+1754915172643-5mp9z35vz,N/A,N/A,alice@example.com,N/A,successful_login,User login successful after password reset,192.168.1.101,Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36,low,
+1754915002913-d7g8rwkvp,N/A,N/A,alice@example.com,N/A,successful_login,User login successful after password reset,192.168.1.101,Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36,low,
+1754915172645-4so8uynjy,N/A,N/A,admin@example.com,N/A,suspicious_activity,Admin account accessed from unusual location,203.0.113.1,Python-requests/2.25.1,critical,
+1754915002915-uuw0252gv,N/A,N/A,admin@example.com,N/A,suspicious_activity,Admin account accessed from unusual location,203.0.113.1,Python-requests/2.25.1,critical,

@@ -1,0 +1,284 @@
+import { Request, Response, NextFunction } from "express";
+import { models } from "../db/postgresql-init";
+
+// Cache maintenance mode status to avoid database queries on every request
+let maintenanceCache = {
+  mode: false,
+  message: "Database connection temporarily unavailable. Admin access available.",
+  lastCheck: 0,
+  cacheDuration: 30000, // 30 seconds cache
+  backoffUntil: 0,
+};
+
+// Helper function to get maintenance status from database
+const getMaintenanceStatus = async () => {
+  const now = Date.now();
+
+  // If DB init is intentionally skipped, force maintenance without DB queries
+  if (process.env.SKIP_DB_INIT === 'true') {
+    maintenanceCache.mode = true;
+    maintenanceCache.message = "PostgreSQL is temporarily unavailable. Please try again later. Admin access available.";
+    maintenanceCache.lastCheck = now;
+    return { mode: true, message: maintenanceCache.message };
+  }
+
+  // Use cached value if still valid
+  if (now - maintenanceCache.lastCheck < maintenanceCache.cacheDuration) {
+    return {
+      mode: maintenanceCache.mode,
+      message: maintenanceCache.message,
+    };
+  }
+
+  // If we're in error backoff, avoid hitting DB repeatedly
+  if (maintenanceCache.backoffUntil && now < maintenanceCache.backoffUntil) {
+    maintenanceCache.lastCheck = now; // refresh cache timer during backoff
+    return {
+      mode: true,
+      message:
+        maintenanceCache.message ||
+        "PostgreSQL is temporarily unavailable. Please try again later. Admin access available.",
+    };
+  }
+
+  try {
+    // Fetch both settings in one query
+    const settings = await models.SystemSettings.findAll({
+      where: { key: ["maintenance_mode", "maintenance_message"] },
+      attributes: ["key", "value"],
+    });
+
+    const map = new Map(settings.map((s: any) => [s.key, s.value]));
+
+    maintenanceCache.mode = map.get("maintenance_mode") === "true";
+    maintenanceCache.message =
+      map.get("maintenance_message") ||
+      "System is currently under maintenance. Please check back later.";
+    maintenanceCache.lastCheck = now;
+    maintenanceCache.backoffUntil = 0;
+
+    return {
+      mode: maintenanceCache.mode,
+      message: maintenanceCache.message,
+    };
+  } catch (error) {
+    console.error("Error checking maintenance status:", error);
+    // Enter backoff to prevent DB hammering when unavailable
+    maintenanceCache.lastCheck = now;
+    maintenanceCache.backoffUntil = now + 120000; // 2 minutes
+    // When DB is unavailable, treat as maintenance ON to avoid broken UI
+    maintenanceCache.mode = true;
+    maintenanceCache.message = "PostgreSQL is temporarily unavailable. Please try again later. Admin access available.";
+    return {
+      mode: true,
+      message: maintenanceCache.message,
+    };
+  }
+};
+
+// Clear maintenance cache (call this when maintenance settings are updated)
+export const clearMaintenanceCache = () => {
+  maintenanceCache.lastCheck = 0;
+};
+
+// Middleware to check maintenance mode for web requests
+export const checkMaintenanceMode = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    // In development, let the SPA load even if DB is down
+    if (process.env.NODE_ENV !== "production" && !req.path.startsWith("/api")) {
+      return next();
+    }
+    const { mode, message } = await getMaintenanceStatus();
+
+    // Skip maintenance check for:
+    // 1. Admin API routes (so admins can disable maintenance mode)
+    // 2. Static files
+    // 3. Authentication routes (login/register) - but these will handle user blocking separately
+    // 4. Setup and health routes
+    if (
+      req.path.startsWith("/api/admin") ||
+      req.path.startsWith("/uploads") ||
+      req.path.startsWith("/assets") ||
+      req.path.startsWith("/api/auth") ||
+      req.path.startsWith("/api/setup") ||
+      req.path.startsWith("/api/health") ||
+      req.path.startsWith("/api/ping") ||
+      req.path.startsWith("/@") || // Vite dev assets
+      req.path.startsWith("/src/") || // Vite dev assets
+      req.path.startsWith("/node_modules/") || // Vite dev modules
+      req.path.includes(".js") ||
+      req.path.includes(".css") ||
+      req.path.includes(".ts") ||
+      req.path.includes(".tsx")
+    ) {
+      return next();
+    }
+
+    // If maintenance mode is active, show maintenance page for web requests
+    // But allow API requests to continue (auth routes will handle user blocking)
+    if (mode) {
+      // Allow only admin routes during maintenance mode
+      if (
+        req.path === "/admin" ||
+        req.path.startsWith("/admin/") ||
+        req.path === "/admin-login" ||
+        req.path === "/admin-access"
+      ) {
+        return next();
+      }
+
+      // For all other non-API web requests, return maintenance page
+      if (!req.path.startsWith("/api")) {
+        return res.status(200).send(`
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>System Under Maintenance</title>
+            <style>
+              body {
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                margin: 0;
+                padding: 0;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                min-height: 100vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+              }
+              .maintenance-container {
+                background: white;
+                border-radius: 12px;
+                box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+                padding: 2rem;
+                max-width: 500px;
+                text-align: center;
+                margin: 1rem;
+              }
+              .maintenance-icon {
+                font-size: 4rem;
+                margin-bottom: 1rem;
+              }
+              .maintenance-title {
+                color: #333;
+                font-size: 1.5rem;
+                font-weight: 600;
+                margin-bottom: 1rem;
+              }
+              .maintenance-message {
+                color: #666;
+                line-height: 1.6;
+                margin-bottom: 1.5rem;
+              }
+              .maintenance-footer {
+                color: #999;
+                font-size: 0.875rem;
+                border-top: 1px solid #eee;
+                padding-top: 1rem;
+                margin-top: 1.5rem;
+              }
+              .admin-notice {
+                background: #f0f9ff;
+                border: 1px solid #0ea5e9;
+                border-radius: 8px;
+                padding: 1rem;
+                margin-top: 1rem;
+                color: #0369a1;
+                font-size: 0.875rem;
+              }
+              .admin-link {
+                color: #0369a1;
+                text-decoration: none;
+                font-weight: 600;
+              }
+              .admin-link:hover {
+                text-decoration: underline;
+              }
+            </style>
+          </head>
+          <body>
+            <div class="maintenance-container">
+              <div class="maintenance-icon">🔧</div>
+              <h1 class="maintenance-title">System Under Maintenance</h1>
+              <p class="maintenance-message">${message}</p>
+              <div class="maintenance-footer">
+                We apologize for any inconvenience and appreciate your patience.
+              </div>
+              <div class="admin-notice">
+                <strong>System Administrator?</strong><br>
+                <a href="/admin-access" class="admin-link">Click here for admin access</a>
+              </div>
+            </div>
+          </body>
+          </html>
+        `);
+      }
+    }
+
+    // Continue normally for API requests or when maintenance is off
+    next();
+  } catch (error) {
+    console.error("Error in maintenance mode middleware:", error);
+    // On error, allow request to continue (fail open)
+    next();
+  }
+};
+
+// Helper function to check if maintenance mode is active (for other parts of the application)
+export const isMaintenanceModeActive = async (): Promise<boolean> => {
+  const { mode } = await getMaintenanceStatus();
+  return mode;
+};
+
+// Helper function to get maintenance message
+export const getMaintenanceMessage = async (): Promise<string> => {
+  const { message } = await getMaintenanceStatus();
+  return message;
+};
+
+// Middleware to check maintenance mode for authenticated routes
+export const checkMaintenanceModeForAuth = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { mode, message } = await getMaintenanceStatus();
+
+    // Skip maintenance check for admin API routes
+    if (req.path.startsWith("/api/admin")) {
+      return next();
+    }
+
+    // Always allow login attempts during maintenance mode
+    // The login handler will determine if the user is an admin
+    if (req.path === "/api/auth/login" && req.method === "POST") {
+      return next();
+    }
+
+    // If maintenance mode is active, check if user is admin
+    if (mode) {
+      // Check if user is authenticated and is admin
+      const user = (req as any).user;
+      if (!user || user.role !== "admin") {
+        return res.status(503).json({
+          error: "Service temporarily unavailable",
+          message: message,
+          maintenance: true,
+        });
+      }
+    }
+
+    // Maintenance mode is off or user is admin, continue normally
+    next();
+  } catch (error) {
+    console.error("Error in authenticated maintenance mode middleware:", error);
+    // On error, allow request to continue (fail open)
+    next();
+  }
+};

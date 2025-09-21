@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <title>File Manager System</title>
+
+    <!-- Immediate JSX Runtime Polyfill - Critical for preventing _jsxDEV errors -->
+    <script>
+      (function() {
+        console.log('🔧 Emergency JSX Runtime Polyfill loading...');
+        var g = typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : typeof global !== 'undefined' ? global : {};
+
+        function jsxFallback(type, props, key) {
+          console.log('⚠️ JSX Fallback called for:', type);
+          return { $$typeof: Symbol.for('react.element'), type: type, props: props || {}, key: key || null };
+        }
+
+        g._jsxDEV = g._jsxDEV || jsxFallback;
+        g._jsx = g._jsx || jsxFallback;
+        g._jsxs = g._jsxs || jsxFallback;
+        g.Fragment = g.Fragment || 'React.Fragment';
+
+        console.log('✅ Emergency JSX Runtime Polyfill installed');
+      })();
+    </script>
+
+    <!-- Extended JSX Runtime Polyfill -->
+    <script src="/jsx-runtime-polyfill.js"></script>
+  </head>
+
+  <body>
+    <div id="root"></div>
+
+    <script type="module" src="/client/main.tsx"></script>
+  </body>
+</html>

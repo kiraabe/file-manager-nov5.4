@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maintenance Mode Demo</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .maintenance-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            padding: 2rem;
+            max-width: 500px;
+            text-align: center;
+            margin: 1rem;
+        }
+        .maintenance-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+        .maintenance-title {
+            color: #333;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+        .maintenance-message {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+        }
+        .maintenance-footer {
+            color: #999;
+            font-size: 0.875rem;
+            border-top: 1px solid #eee;
+            padding-top: 1rem;
+            margin-top: 1.5rem;
+        }
+        .admin-notice {
+            background: #f0f9ff;
+            border: 1px solid #0ea5e9;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            color: #0369a1;
+            font-size: 0.875rem;
+        }
+        .admin-link {
+            color: #0369a1;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .admin-link:hover {
+            text-decoration: underline;
+        }
+        .demo-controls {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            text-align: left;
+        }
+        .demo-controls h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .demo-controls p {
+            font-size: 0.875rem;
+            color: #666;
+            margin-bottom: 1rem;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .disable-btn {
+            background: #28a745;
+        }
+        .disable-btn:hover {
+            background: #1e7e34;
+        }
+    </style>
+</head>
+<body>
+    <div class="maintenance-container">
+        <div class="maintenance-icon">🔧</div>
+        <h1 class="maintenance-title">System Under Maintenance</h1>
+        <p class="maintenance-message">
+            We are performing scheduled maintenance to improve your experience. 
+            Our team is working hard to get everything back online as soon as possible.
+        </p>
+        <div class="maintenance-footer">
+            We apologize for any inconvenience and appreciate your patience.
+        </div>
+        
+        <div class="admin-notice">
+            <strong>System Administrator?</strong><br>
+            <a href="/admin-access" class="admin-link">Click here for admin access</a>
+        </div>
+
+        <div class="demo-controls">
+            <h3>🧪 Demo Controls</h3>
+            <p>This is what users see when maintenance mode is enabled. Use the controls below to toggle maintenance mode:</p>
+            
+            <button onclick="window.open('/disable-maintenance.html', '_blank')">
+                🛠️ Open Maintenance Control Panel
+            </button>
+            
+            <button onclick="testUserLogin()" class="disable-btn">
+                👤 Test User Login (Should be blocked)
+            </button>
+            
+            <button onclick="testAdminLogin()" style="background: #ffc107; color: #000;">
+                👑 Test Admin Login (Should work)
+            </button>
+        </div>
+    </div>
+
+    <script>
+        async function testUserLogin() {
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: 'user@example.com',
+                        password: 'user123'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    alert('❌ Unexpected: User login succeeded during maintenance mode!');
+                } else if (data.maintenance) {
+                    alert('✅ Correct: User login blocked during maintenance mode.\n\nMessage: ' + data.message);
+                } else {
+                    alert('⚠️ User login failed for other reason: ' + data.error);
+                }
+            } catch (error) {
+                alert('❌ Network error: ' + error.message);
+            }
+        }
+
+        async function testAdminLogin() {
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: 'admin@example.com',
+                        password: 'admin123'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    alert('✅ Correct: Admin login succeeded during maintenance mode!');
+                } else {
+                    alert('❌ Admin login failed: ' + data.error);
+                }
+            } catch (error) {
+                alert('❌ Network error: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
