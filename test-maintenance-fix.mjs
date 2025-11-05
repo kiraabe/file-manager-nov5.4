@@ -50,7 +50,7 @@ async function testMaintenanceModeFix() {
 
     // Step 3: Enable maintenance mode
     console.log('\n3️⃣ Enabling maintenance mode...');
-    const enableResponse = await axios.post(`${BASE_URL}/api/admin/toggle-maintenance-mode`, {
+    const enableResponse = await axios.post(`${BASE_URL}/api/admin/maintenance/toggle`, {
       enable: true,
       message: 'Testing maintenance mode fix'
     }, {
