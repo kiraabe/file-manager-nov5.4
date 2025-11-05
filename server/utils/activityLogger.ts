@@ -3,6 +3,7 @@ import { FileActivity } from "../db/connection";
 import requestIp from "request-ip";
 import { getPreciseTimestamp, prepareEventData, EventWithRequestContext } from "./eventTimestamps";
 import GeolocationService from "../services/geolocationService";
+import IPResolution from "./ipResolution";
 
 /**
  * Utility functions for capturing accurate activity log data
@@ -10,11 +11,20 @@ import GeolocationService from "../services/geolocationService";
 
 /**
  * Get the real client IP address from the request
- * Uses enhanced geolocation service for consistent IP detection across the app
+ * Uses both IPResolution for multi-proxy support and GeolocationService for geolocation
  */
 export function getClientIP(req: Request): string {
-  // Use the enhanced geolocation service which handles all proxy scenarios
-  return GeolocationService.getClientIp(req);
+  // Use IPResolution for comprehensive proxy detection
+  const ipInfo = IPResolution.getClientIP(req);
+
+  // Log if we're behind a proxy and it's a real IP
+  if (ipInfo.isProxied && ipInfo.isRealIP) {
+    console.log(`[ActivityLogger] Real client IP detected via ${ipInfo.source}: ${ipInfo.ip}`);
+  } else if (!ipInfo.isRealIP) {
+    console.log(`[ActivityLogger] Local/private IP detected (${ipInfo.source}): ${ipInfo.ip} - might need proxy configuration`);
+  }
+
+  return ipInfo.ip;
 }
 
 /**
