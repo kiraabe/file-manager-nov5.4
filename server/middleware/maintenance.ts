@@ -118,10 +118,30 @@ export const checkMaintenanceMode = async (
       return next();
     }
 
-    // If maintenance mode is active, show maintenance page for web requests
-    // But allow API requests to continue (auth routes will handle user blocking)
+    // If maintenance mode is active
     if (mode) {
-      // Allow only admin routes during maintenance mode
+      // For API requests, check if user is authenticated and is admin
+      if (req.path.startsWith("/api")) {
+        const user = (req as any).user;
+        // Allow all API requests for authenticated admin users during maintenance
+        if (user && user.role === "admin") {
+          return next();
+        }
+        // Block non-admin API requests during maintenance
+        if (!user) {
+          // Not authenticated - will be handled by auth routes
+          return next();
+        }
+        // Authenticated but not admin - block access
+        return res.status(503).json({
+          error: "Service temporarily unavailable",
+          message: message,
+          maintenance: true,
+          details: "The system is currently under maintenance. Only administrators can access the system at this time."
+        });
+      }
+
+      // For web requests, allow only admin paths
       if (
         req.path === "/admin" ||
         req.path.startsWith("/admin/") ||
