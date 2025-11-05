@@ -65,6 +65,20 @@ export const handleLogin = async (req: Request, res: Response, next: NextFunctio
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
+    // Check maintenance mode - only allow admin users to log in
+    const maintenanceActive = await isMaintenanceModeActive();
+    if (maintenanceActive && user.role !== 'admin') {
+      const maintenanceMessage = await getMaintenanceMessage();
+      console.log(`🔧 Maintenance mode active: Blocking non-admin login attempt for user ${email}`);
+
+      return res.status(503).json({
+        error: 'Service unavailable',
+        message: maintenanceMessage,
+        maintenance: true,
+        details: 'The system is currently under maintenance. Only administrators can access the system at this time.'
+      });
+    }
+
     // Check account lockout status (with admin exemption)
     const lockoutInfo = LoginProtectionService.getLockoutInfo(user);
 
