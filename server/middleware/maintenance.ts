@@ -153,17 +153,22 @@ export const checkMaintenanceMode = async (
     if (mode) {
       // For API requests, check if user is authenticated and is admin
       if (req.path.startsWith("/api")) {
-        const user = (req as any).user;
+        // Extract user from JWT token
+        const user = await extractUserFromToken(req);
+
         // Allow all API requests for authenticated admin users during maintenance
         if (user && user.role === "admin") {
+          console.log(`✅ Admin user ${user.email} allowed during maintenance mode`);
           return next();
         }
-        // Block non-admin API requests during maintenance
+
+        // Not authenticated - will be handled by auth routes (login, register, etc.)
         if (!user) {
-          // Not authenticated - will be handled by auth routes
           return next();
         }
-        // Authenticated but not admin - block access
+
+        // Authenticated but not admin - block access to protected APIs
+        console.log(`⛔ Non-admin user blocked from API during maintenance mode`);
         return res.status(503).json({
           error: "Service temporarily unavailable",
           message: message,
