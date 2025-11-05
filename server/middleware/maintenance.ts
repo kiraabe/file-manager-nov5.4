@@ -12,6 +12,35 @@ let maintenanceCache = {
   backoffUntil: 0,
 };
 
+/**
+ * Safely extract user from JWT token without failing
+ * Returns null if no valid token found
+ */
+const extractUserFromToken = async (req: Request): Promise<any | null> => {
+  try {
+    const authHeader = req.headers["authorization"];
+    const token = authHeader && authHeader.split(" ")[1];
+
+    if (!token) {
+      return null;
+    }
+
+    const payload = jwtUtils.verify(token);
+    if (!payload) {
+      return null;
+    }
+
+    const user = await User.findByPk(payload.id, {
+      attributes: ["id", "email", "role", "status"],
+    });
+
+    return user;
+  } catch (error) {
+    // Silently fail - token is invalid or user not found
+    return null;
+  }
+};
+
 // Helper function to get maintenance status from database
 const getMaintenanceStatus = async () => {
   const now = Date.now();
