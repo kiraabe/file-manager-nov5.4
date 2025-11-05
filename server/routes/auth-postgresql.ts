@@ -176,10 +176,6 @@ export const handleLogin = async (req: Request, res: Response, next: NextFunctio
       return res.status(403).json({ error: 'Account is suspended' });
     }
 
-    // Maintenance checks are handled by middleware (checkMaintenanceModeForAuth) and
-    // the /api/auth/login route is allowed through during maintenance. Avoid calling
-    // maintenance helpers here to prevent additional DB reads that can cause false 503s.
-
     // Handle successful login with enhanced service
     await LoginProtectionService.logSuccessfulLogin(user, req);
 
