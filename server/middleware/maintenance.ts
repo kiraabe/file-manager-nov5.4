@@ -97,9 +97,18 @@ const getMaintenanceStatus = async () => {
     };
   } catch (error) {
     console.error("Error checking maintenance status:", error);
-    // Enter backoff to prevent DB hammering when unavailable
-    maintenanceCache.lastCheck = now;
-    maintenanceCache.backoffUntil = now + 120000; // 2 minutes
+
+    // If cache was just cleared, don't enter backoff immediately
+    // Give a few requests to succeed before triggering backoff
+    const timeSinceLastClear = now - maintenanceCache.cacheCleared;
+    const shouldSkipBackoff = timeSinceLastClear < 5000; // 5 second grace period after clear
+
+    if (!shouldSkipBackoff) {
+      // Enter backoff to prevent DB hammering when unavailable
+      maintenanceCache.lastCheck = now;
+      maintenanceCache.backoffUntil = now + 120000; // 2 minutes
+    }
+
     // When DB is unavailable, treat as maintenance ON to avoid broken UI
     maintenanceCache.mode = true;
     maintenanceCache.message =
