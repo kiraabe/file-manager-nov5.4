@@ -414,28 +414,30 @@ const AppRoutes = () => (
 );
 
 const App = () => (
-  <ErrorBoundary>
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <AuthProvider>
-          <AdminDataProvider>
-            <NotificationProvider>
-              <StorageProvider>
-                <TooltipProvider>
-                  <Sonner />
-                  <BrowserRouter>
-                    <React.Suspense fallback={<LoadingFallback />}>
-                      <AppRoutes />
-                    </React.Suspense>
-                  </BrowserRouter>
-                </TooltipProvider>
-              </StorageProvider>
-            </NotificationProvider>
-          </AdminDataProvider>
-        </AuthProvider>
-      </ThemeProvider>
-    </QueryClientProvider>
-  </ErrorBoundary>
+  <MobileBlocker>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <AuthProvider>
+            <AdminDataProvider>
+              <NotificationProvider>
+                <StorageProvider>
+                  <TooltipProvider>
+                    <Sonner />
+                    <BrowserRouter>
+                      <React.Suspense fallback={<LoadingFallback />}>
+                        <AppRoutes />
+                      </React.Suspense>
+                    </BrowserRouter>
+                  </TooltipProvider>
+                </StorageProvider>
+              </NotificationProvider>
+            </AdminDataProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
+  </MobileBlocker>
 );
 
 // Additional error handlers for Suspense and other errors
