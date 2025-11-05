@@ -84,12 +84,16 @@ const getMaintenanceStatus = async () => {
 
     const map = new Map(settings.map((s: any) => [s.key, s.value]));
 
-    maintenanceCache.mode = map.get("maintenance_mode") === "true";
+    const maintenanceModeValue = map.get("maintenance_mode");
+    maintenanceCache.mode = maintenanceModeValue === "true";
     maintenanceCache.message =
       map.get("maintenance_message") ||
       "System is currently under maintenance. Please check back later.";
     maintenanceCache.lastCheck = now;
     maintenanceCache.backoffUntil = 0;
+
+    // Log the retrieved value for debugging
+    console.log(`[Maintenance Status] Mode: ${maintenanceCache.mode} (DB value: "${maintenanceModeValue}")`);
 
     return {
       mode: maintenanceCache.mode,
