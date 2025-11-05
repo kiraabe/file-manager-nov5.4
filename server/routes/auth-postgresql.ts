@@ -447,6 +447,20 @@ export const handlePasswordResetRequest = async (req: Request, res: Response, ne
 // Password reset
 export const handlePasswordReset = async (req: Request, res: Response, next: NextFunction) => {
   try {
+    // Check maintenance mode - block password reset if maintenance is active
+    const maintenanceActive = await isMaintenanceModeActive();
+    if (maintenanceActive) {
+      const maintenanceMessage = await getMaintenanceMessage();
+      console.log(`🔧 Maintenance mode active: Blocking password reset attempt`);
+
+      return res.status(503).json({
+        error: 'Service unavailable',
+        message: maintenanceMessage,
+        maintenance: true,
+        details: 'The system is currently under maintenance. Password reset is temporarily disabled.'
+      });
+    }
+
     const { token, newPassword } = req.body;
 
     if (!token || !newPassword) {
