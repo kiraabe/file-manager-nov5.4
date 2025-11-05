@@ -6,7 +6,8 @@ import { User } from "../db/connection";
 // Cache maintenance mode status to avoid database queries on every request
 let maintenanceCache = {
   mode: false,
-  message: "Database connection temporarily unavailable. Admin access available.",
+  message:
+    "Database connection temporarily unavailable. Admin access available.",
   lastCheck: 0,
   cacheDuration: 30000, // 30 seconds cache
   backoffUntil: 0,
@@ -46,9 +47,10 @@ const getMaintenanceStatus = async () => {
   const now = Date.now();
 
   // If DB init is intentionally skipped, force maintenance without DB queries
-  if (process.env.SKIP_DB_INIT === 'true') {
+  if (process.env.SKIP_DB_INIT === "true") {
     maintenanceCache.mode = true;
-    maintenanceCache.message = "PostgreSQL is temporarily unavailable. Please try again later. Admin access available.";
+    maintenanceCache.message =
+      "PostgreSQL is temporarily unavailable. Please try again later. Admin access available.";
     maintenanceCache.lastCheck = now;
     return { mode: true, message: maintenanceCache.message };
   }
@@ -99,7 +101,8 @@ const getMaintenanceStatus = async () => {
     maintenanceCache.backoffUntil = now + 120000; // 2 minutes
     // When DB is unavailable, treat as maintenance ON to avoid broken UI
     maintenanceCache.mode = true;
-    maintenanceCache.message = "PostgreSQL is temporarily unavailable. Please try again later. Admin access available.";
+    maintenanceCache.message =
+      "PostgreSQL is temporarily unavailable. Please try again later. Admin access available.";
     return {
       mode: true,
       message: maintenanceCache.message,
@@ -158,7 +161,9 @@ export const checkMaintenanceMode = async (
 
         // Allow all API requests for authenticated admin users during maintenance
         if (user && user.role === "admin") {
-          console.log(`✅ Admin user ${user.email} allowed during maintenance mode`);
+          console.log(
+            `✅ Admin user ${user.email} allowed during maintenance mode`,
+          );
           return next();
         }
 
@@ -168,12 +173,15 @@ export const checkMaintenanceMode = async (
         }
 
         // Authenticated but not admin - block access to protected APIs
-        console.log(`⛔ Non-admin user blocked from API during maintenance mode`);
+        console.log(
+          `⛔ Non-admin user blocked from API during maintenance mode`,
+        );
         return res.status(503).json({
           error: "Service temporarily unavailable",
           message: message,
           maintenance: true,
-          details: "The system is currently under maintenance. Only administrators can access the system at this time."
+          details:
+            "The system is currently under maintenance. Only administrators can access the system at this time.",
         });
       }
 
@@ -317,7 +325,10 @@ export const checkMaintenanceModeForAuth = async (
     }
 
     // Block non-admin users from all other auth routes during maintenance
-    if (mode && (req.path.startsWith("/api/auth/") || req.path.startsWith("/api/"))) {
+    if (
+      mode &&
+      (req.path.startsWith("/api/auth/") || req.path.startsWith("/api/"))
+    ) {
       // Get user if authenticated
       const user = (req as any).user;
 
@@ -327,24 +338,27 @@ export const checkMaintenanceModeForAuth = async (
           error: "Service temporarily unavailable",
           message: message,
           maintenance: true,
-          details: "The system is currently under maintenance. Only administrators can access the system at this time."
+          details:
+            "The system is currently under maintenance. Only administrators can access the system at this time.",
         });
       }
 
       // For unprotected auth routes (register, password reset, etc.), block them
-      if (!user && (
-        req.path === "/api/auth/register" ||
-        req.path === "/api/auth/request-password-reset" ||
-        req.path === "/api/auth/reset-password" ||
-        req.path === "/api/auth/forgot-password" ||
-        req.path === "/api/auth/verify-reset-otp" ||
-        req.path === "/api/auth/secure-reset-password"
-      )) {
+      if (
+        !user &&
+        (req.path === "/api/auth/register" ||
+          req.path === "/api/auth/request-password-reset" ||
+          req.path === "/api/auth/reset-password" ||
+          req.path === "/api/auth/forgot-password" ||
+          req.path === "/api/auth/verify-reset-otp" ||
+          req.path === "/api/auth/secure-reset-password")
+      ) {
         return res.status(503).json({
           error: "Service temporarily unavailable",
           message: message,
           maintenance: true,
-          details: "The system is currently under maintenance. User registration and password reset are temporarily disabled."
+          details:
+            "The system is currently under maintenance. User registration and password reset are temporarily disabled.",
         });
       }
     }

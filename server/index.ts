@@ -215,7 +215,7 @@ import { handleGetIPInfo } from "./routes/ip-info";
 import {
   handleIPDiagnostics,
   handleIPDiagnosticsAdminOnly,
-  handleTestLoginIPLogging
+  handleTestLoginIPLogging,
 } from "./routes/ip-diagnostics";
 
 // Import test routes (development only)
@@ -257,9 +257,12 @@ app.set("trust proxy", true);
 // property `req.realIp`. It will also override `req.ip` when it detects
 // the request came from localhost but the proxy provided a real client IP.
 app.use((req, res, next) => {
-  const header = (req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || req.headers['true-client-ip'] || req.headers['cf-connecting-ip']) as string | undefined;
-  if (header && typeof header === 'string') {
-    const ip = header.split(',')[0].trim();
+  const header = (req.headers["x-forwarded-for"] ||
+    req.headers["x-real-ip"] ||
+    req.headers["true-client-ip"] ||
+    req.headers["cf-connecting-ip"]) as string | undefined;
+  if (header && typeof header === "string") {
+    const ip = header.split(",")[0].trim();
     (req as any).realIp = ip;
     try {
       // Always prefer forwarded header IP when provided by proxy/platform
@@ -409,8 +412,10 @@ app.use("/api", (req, res, next) => {
 let fileStorage: HybridFileStorage;
 
 // Initialize PostgreSQL database (async, don't block server start)
-if (process.env.SKIP_DB_INIT === 'true') {
-  console.warn('⏭️ SKIP_DB_INIT enabled - skipping PostgreSQL initialization. Running in maintenance mode.');
+if (process.env.SKIP_DB_INIT === "true") {
+  console.warn(
+    "⏭️ SKIP_DB_INIT enabled - skipping PostgreSQL initialization. Running in maintenance mode.",
+  );
 } else {
   initializePostgreSQLDatabase()
     .then(async () => {
@@ -810,7 +815,12 @@ app.post("/api/geolocation/bulk", authenticateToken, getBulkGeolocation);
 
 // === IP INFO ROUTE (Admin) ===
 app.get("/api/ip/info", authenticateToken, requireAdmin, handleGetIPInfo);
-app.get("/api/admin/ip-diagnostics", authenticateToken, requireAdmin, handleIPDiagnosticsAdminOnly);
+app.get(
+  "/api/admin/ip-diagnostics",
+  authenticateToken,
+  requireAdmin,
+  handleIPDiagnosticsAdminOnly,
+);
 
 // === EMAIL VERIFICATION ROUTES ===
 app.post("/api/email-verification/send", sendVerificationEmail);

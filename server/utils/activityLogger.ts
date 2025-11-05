@@ -1,7 +1,11 @@
 import { Request } from "express";
 import { FileActivity } from "../db/connection";
 import requestIp from "request-ip";
-import { getPreciseTimestamp, prepareEventData, EventWithRequestContext } from "./eventTimestamps";
+import {
+  getPreciseTimestamp,
+  prepareEventData,
+  EventWithRequestContext,
+} from "./eventTimestamps";
 import GeolocationService from "../services/geolocationService";
 import IPResolution from "./ipResolution";
 
@@ -19,9 +23,13 @@ export function getClientIP(req: Request): string {
 
   // Log if we're behind a proxy and it's a real IP
   if (ipInfo.isProxied && ipInfo.isRealIP) {
-    console.log(`[ActivityLogger] Real client IP detected via ${ipInfo.source}: ${ipInfo.ip}`);
+    console.log(
+      `[ActivityLogger] Real client IP detected via ${ipInfo.source}: ${ipInfo.ip}`,
+    );
   } else if (!ipInfo.isRealIP) {
-    console.log(`[ActivityLogger] Local/private IP detected (${ipInfo.source}): ${ipInfo.ip} - might need proxy configuration`);
+    console.log(
+      `[ActivityLogger] Local/private IP detected (${ipInfo.source}): ${ipInfo.ip} - might need proxy configuration`,
+    );
   }
 
   return ipInfo.ip;
@@ -33,21 +41,21 @@ export function getClientIP(req: Request): string {
  */
 export function getUserAgent(req: Request): string {
   // Get the exact user-agent string from headers - do not truncate or modify
-  const userAgent = req.headers['user-agent'];
+  const userAgent = req.headers["user-agent"];
 
-  if (typeof userAgent === 'string' && userAgent.trim() !== '') {
+  if (typeof userAgent === "string" && userAgent.trim() !== "") {
     // Return the complete, exact user agent string without any modification
     return userAgent;
   }
 
   // Fallback to req.get() method
-  const fallbackAgent = req.get('User-Agent');
-  if (typeof fallbackAgent === 'string' && fallbackAgent.trim() !== '') {
+  const fallbackAgent = req.get("User-Agent");
+  if (typeof fallbackAgent === "string" && fallbackAgent.trim() !== "") {
     return fallbackAgent;
   }
 
   // Only return 'unknown' if no user agent is available at all
-  return 'unknown';
+  return "unknown";
 }
 
 /**
@@ -63,7 +71,16 @@ export async function logActivity({
   req: Request;
   fileId?: string | null;
   userId: string;
-  action: 'uploaded' | 'shared' | 'renamed' | 'deleted' | 'downloaded' | 'login' | 'logout' | 'profile_change' | 'password_change';
+  action:
+    | "uploaded"
+    | "shared"
+    | "renamed"
+    | "deleted"
+    | "downloaded"
+    | "login"
+    | "logout"
+    | "profile_change"
+    | "password_change";
   details?: string;
 }): Promise<void> {
   try {
@@ -73,7 +90,9 @@ export async function logActivity({
     const ip_address = getClientIP(req);
     const user_agent = getUserAgent(req); // Complete, unmodified user agent string
 
-    console.log(`[ActivityLogger] Logging ${action} activity for user ${userId} at ${timestamp}`);
+    console.log(
+      `[ActivityLogger] Logging ${action} activity for user ${userId} at ${timestamp}`,
+    );
     console.log(`[ActivityLogger] IP: ${ip_address}`);
     console.log(`[ActivityLogger] User-Agent: ${user_agent}`); // Log complete user agent without truncation
 
@@ -87,26 +106,27 @@ export async function logActivity({
       created_at: timestamp, // Use precise timestamp for consistency
     });
 
-    console.log(`[ActivityLogger] Successfully logged activity ${activity.id} with precise timestamp: ${activity.created_at}`);
+    console.log(
+      `[ActivityLogger] Successfully logged activity ${activity.id} with precise timestamp: ${activity.created_at}`,
+    );
 
     // Also log to the general events table for comprehensive tracking
     await logToEventsTable({
       event_name: `file_${action}`,
-      category: 'file_management',
-      severity: action === 'deleted' ? 'medium' : 'low',
+      category: "file_management",
+      severity: action === "deleted" ? "medium" : "low",
       event_data: {
         file_id: fileId,
         action,
-        details: details || null
+        details: details || null,
       },
       user_id: userId,
       ip_address,
       user_agent,
-      created_at: timestamp
+      created_at: timestamp,
     });
-
   } catch (error) {
-    console.error('Failed to log activity:', error);
+    console.error("Failed to log activity:", error);
     // Don't throw to avoid breaking the main request
   }
 }
@@ -118,7 +138,7 @@ export async function logActivity({
 export async function logToEventsTable(eventData: {
   event_name: string;
   category?: string;
-  severity?: 'low' | 'medium' | 'high' | 'critical';
+  severity?: "low" | "medium" | "high" | "critical";
   event_data?: Record<string, any>;
   user_id?: string;
   ip_address?: string;
@@ -126,10 +146,12 @@ export async function logToEventsTable(eventData: {
   created_at?: string;
 }): Promise<void> {
   try {
-    const { sequelize } = await import('../db/connection');
+    const { sequelize } = await import("../db/connection");
 
     const timestamp = eventData.created_at || getPreciseTimestamp();
-    const eventDataString = eventData.event_data ? JSON.stringify(eventData.event_data) : null;
+    const eventDataString = eventData.event_data
+      ? JSON.stringify(eventData.event_data)
+      : null;
 
     await sequelize.query(
       `INSERT INTO events (event_name, event_data, user_id, ip_address, user_agent, severity, category, created_at)
@@ -141,17 +163,18 @@ export async function logToEventsTable(eventData: {
           eventData.user_id || null,
           eventData.ip_address || null,
           eventData.user_agent || null,
-          eventData.severity || 'low',
-          eventData.category || 'general',
-          timestamp
-        ]
-      }
+          eventData.severity || "low",
+          eventData.category || "general",
+          timestamp,
+        ],
+      },
     );
 
-    console.log(`[EventLogger] Logged event '${eventData.event_name}' to events table`);
-
+    console.log(
+      `[EventLogger] Logged event '${eventData.event_name}' to events table`,
+    );
   } catch (error) {
-    console.error('Failed to log to events table:', error);
+    console.error("Failed to log to events table:", error);
     // Don't throw to avoid breaking the main request
   }
 }
@@ -168,7 +191,16 @@ export async function logMultipleActivities({
   userId: string;
   activities: Array<{
     fileId?: string | null;
-    action: 'uploaded' | 'shared' | 'renamed' | 'deleted' | 'downloaded' | 'login' | 'logout' | 'profile_change' | 'password_change';
+    action:
+      | "uploaded"
+      | "shared"
+      | "renamed"
+      | "deleted"
+      | "downloaded"
+      | "login"
+      | "logout"
+      | "profile_change"
+      | "password_change";
     details?: string;
   }>;
 }): Promise<void> {
@@ -185,18 +217,24 @@ export async function logMultipleActivities({
       ip_address,
       user_agent, // Store complete, exact user agent string for each activity
       details: activity.details,
-      created_at: new Date(baseTimestamp.getTime() + (index * 10)), // Ensure unique timestamps with 10ms increments for precise ordering
+      created_at: new Date(baseTimestamp.getTime() + index * 10), // Ensure unique timestamps with 10ms increments for precise ordering
     }));
 
-    console.log(`[ActivityLogger] Batch logging ${activities.length} activities for user ${userId}`);
-    console.log(`[ActivityLogger] Base timestamp: ${baseTimestamp.toISOString()}`);
+    console.log(
+      `[ActivityLogger] Batch logging ${activities.length} activities for user ${userId}`,
+    );
+    console.log(
+      `[ActivityLogger] Base timestamp: ${baseTimestamp.toISOString()}`,
+    );
     console.log(`[ActivityLogger] IP: ${ip_address}`);
     console.log(`[ActivityLogger] User-Agent: ${user_agent}`); // Log complete user agent
 
     const createdActivities = await FileActivity.bulkCreate(activityEntries);
-    console.log(`[ActivityLogger] Successfully batch logged ${createdActivities.length} activities with precise timestamps`);
+    console.log(
+      `[ActivityLogger] Successfully batch logged ${createdActivities.length} activities with precise timestamps`,
+    );
   } catch (error) {
-    console.error('Failed to batch log activities:', error);
+    console.error("Failed to batch log activities:", error);
     // Don't throw to avoid breaking the main request
   }
 }

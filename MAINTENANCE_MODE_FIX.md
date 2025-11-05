@@ -1,9 +1,11 @@
 # Maintenance Mode Enforcement - Complete Fix
 
 ## Problem
+
 When maintenance mode was enabled in the admin panel, non-admin users could still log in and access the system. This was incorrect behavior.
 
 ## Solution
+
 Updated the entire authentication stack to enforce maintenance mode globally:
 
 ### 1. Server-Side Changes
@@ -11,21 +13,25 @@ Updated the entire authentication stack to enforce maintenance mode globally:
 #### Backend Authentication Handlers (server/routes/auth-postgresql.ts)
 
 **Login Handler (`handleLogin`)**
+
 - Added check after user is found: if maintenance mode is active AND user is not admin, return 503 error
 - Non-admin users get: `"Service unavailable"` with maintenance message
 - Admin users proceed with normal login flow
 
 **Register Handler (`handleRegister`)**
+
 - Added maintenance mode check at the beginning
 - Blocks all user registration when maintenance is active
 - Returns 503 error with maintenance message
 
 **Password Reset Request Handler (`handlePasswordResetRequest`)**
+
 - Added maintenance mode check at the beginning
 - Blocks all password reset requests when maintenance is active
 - Returns 503 error with maintenance message
 
 **Password Reset Handler (`handlePasswordReset`)**
+
 - Added maintenance mode check at the beginning
 - Blocks all password reset attempts when maintenance is active
 - Returns 503 error with maintenance message
@@ -33,6 +39,7 @@ Updated the entire authentication stack to enforce maintenance mode globally:
 #### Maintenance Middleware (server/middleware/maintenance.ts)
 
 **`checkMaintenanceModeForAuth` Middleware**
+
 - Allows login attempts (login handler enforces admin-only)
 - Blocks non-authenticated users from:
   - `/api/auth/register`
@@ -47,6 +54,7 @@ Updated the entire authentication stack to enforce maintenance mode globally:
 ### 2. Client-Side Behavior
 
 **Login Page (client/pages/ModernLogin.tsx)**
+
 - When non-admin user attempts login during maintenance:
   1. Login request sent to `/api/auth/login`
   2. Server returns 503 status with `{ maintenance: true, message: "..." }`
@@ -55,6 +63,7 @@ Updated the entire authentication stack to enforce maintenance mode globally:
   5. User is prevented from accessing the system
 
 **Maintenance Dialog (client/components/ui/MaintenanceNotificationDialog.tsx)**
+
 - Shows clear message about system being under maintenance
 - Displays the maintenance message from server
 - Has a "Close" button to dismiss
@@ -65,11 +74,13 @@ Updated the entire authentication stack to enforce maintenance mode globally:
 ### Test 1: Non-Admin User Login During Maintenance
 
 **Prerequisites:**
+
 - Maintenance mode is enabled
 - You have a non-admin user account (e.g., `user@example.com`)
 - You have an admin account (e.g., `admin@example.com`)
 
 **Steps:**
+
 1. Login to admin panel with admin account
 2. Navigate to Settings → System Settings (or Admin Maintenance Control)
 3. Enable Maintenance Mode
@@ -77,6 +88,7 @@ Updated the entire authentication stack to enforce maintenance mode globally:
 5. Attempt to login as non-admin user
 
 **Expected Result:**
+
 - ✅ Login form accepts credentials but shows: "System is currently under maintenance"
 - ✅ Maintenance dialog appears with message
 - ✅ User is NOT logged in
@@ -84,6 +96,7 @@ Updated the entire authentication stack to enforce maintenance mode globally:
 - ✅ No access to any user features
 
 **If you see different result:**
+
 - ❌ Non-admin user logs in successfully → FIX FAILED
 - ❌ Page hangs/freezes → Check server logs
 - ❌ Error 500 → Check server logs for database issues
@@ -91,68 +104,82 @@ Updated the entire authentication stack to enforce maintenance mode globally:
 ### Test 2: Admin User Login During Maintenance
 
 **Prerequisites:**
+
 - Same as Test 1
 - Maintenance mode still enabled from Test 1
 
 **Steps:**
+
 1. On login page, login as admin (e.g., `admin@example.com`)
 2. Enter correct password
 
 **Expected Result:**
+
 - ✅ Login succeeds
 - ✅ Redirected to admin dashboard
 - ✅ Admin can access all admin features
 - ✅ Maintenance mode indicator shown (optional)
 
 **If you see different result:**
+
 - ❌ Admin cannot login → FIX FAILED, check server logs
 - ❌ Admin gets maintenance error → FIX FAILED
 
 ### Test 3: User Registration During Maintenance
 
 **Prerequisites:**
+
 - Maintenance mode enabled
 - Registration endpoint accessible
 
 **Steps:**
+
 1. Try to access `/register` or registration page
 2. If available, try to submit registration form
 
 **Expected Result:**
+
 - ✅ Registration form rejected with "Service unavailable" message
 - ✅ User cannot create account
 - ✅ 503 error with maintenance flag
 
 **If you see different result:**
+
 - ❌ Registration succeeds → FIX FAILED
 - ❌ Form submits without error → FIX FAILED
 
 ### Test 4: Password Reset During Maintenance
 
 **Prerequisites:**
+
 - Maintenance mode enabled
 
 **Steps:**
+
 1. On login page, click "Forgot Password"
 2. Try to submit password reset request
 3. Try to reset password if form allows
 
 **Expected Result:**
+
 - ✅ All password reset operations blocked
 - ✅ 503 error with maintenance message
 - ✅ Cannot initiate or complete password reset
 
 **If you see different result:**
+
 - ❌ Password reset works → FIX FAILED
 - ❌ Can request/reset password → FIX FAILED
 
 ### Test 5: Disable Maintenance Mode and Verify Access
 
 **Prerequisites:**
+
 - Non-admin user from Test 1 available
 - Maintenance mode currently enabled
 
 **Steps:**
+
 1. Login as admin (should still work)
 2. Navigate to Settings → System Settings
 3. Disable Maintenance Mode
@@ -160,12 +187,14 @@ Updated the entire authentication stack to enforce maintenance mode globally:
 5. Try to login as non-admin user again
 
 **Expected Result:**
+
 - ✅ Non-admin user can now login
 - ✅ Redirected to user dashboard
 - ✅ Can access all normal features
 - ✅ No maintenance dialog
 
 **If you see different result:**
+
 - ❌ User still blocked → FIX FAILED
 - ❌ User can access but maintenance still showing → Check cache
 
@@ -184,6 +213,7 @@ Updated the entire authentication stack to enforce maintenance mode globally:
 ### Response Format
 
 When maintenance mode blocks a request:
+
 ```json
 {
   "error": "Service unavailable",
@@ -196,12 +226,14 @@ When maintenance mode blocks a request:
 ### Database
 
 Maintenance mode settings stored in `system_settings` table:
+
 - `key: "maintenance_mode"` → `value: "true"` or `"false"`
 - `key: "maintenance_message"` → Custom message for users
 
 ### Cache
 
 Maintenance status cached for 30 seconds to avoid excessive database queries:
+
 - Cache cleared when settings updated from admin panel
 - Handles database unavailability gracefully
 
@@ -217,6 +249,7 @@ When maintenance mode is active, you should see logs like:
 ```
 
 Admin logins should show normal success logs:
+
 ```
 ✅ Successful login with enhanced security tracking
 ```
@@ -226,10 +259,12 @@ Admin logins should show normal success logs:
 ### Users can still login during maintenance
 
 1. **Check maintenance flag in database:**
+
    ```sql
-   SELECT key, value FROM system_settings 
+   SELECT key, value FROM system_settings
    WHERE key = 'maintenance_mode';
    ```
+
    Should show `value = 'true'`
 
 2. **Check cache is being cleared:**
@@ -245,9 +280,11 @@ Admin logins should show normal success logs:
 ### Admin cannot login during maintenance
 
 1. **Check user role in database:**
+
    ```sql
    SELECT email, role FROM users WHERE email = 'admin@example.com';
    ```
+
    Should show `role = 'admin'`
 
 2. **Check server logs for errors**

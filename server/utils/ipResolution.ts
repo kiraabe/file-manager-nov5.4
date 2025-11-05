@@ -1,4 +1,4 @@
-import { Request } from 'express';
+import { Request } from "express";
 
 /**
  * Enhanced IP resolution utility for production and development environments
@@ -31,24 +31,24 @@ class IPResolution {
     // Check headers in order of reliability for different platforms
     const headerChecks = [
       // Fly.io specific
-      { header: 'fly-client-ip', platform: 'fly.io' },
+      { header: "fly-client-ip", platform: "fly.io" },
       // Cloudflare
-      { header: 'cf-connecting-ip', platform: 'cloudflare' },
+      { header: "cf-connecting-ip", platform: "cloudflare" },
       // Vercel
-      { header: 'x-vercel-forwarded-for', platform: 'vercel' },
-      { header: 'x-vercel-ip', platform: 'vercel' },
+      { header: "x-vercel-forwarded-for", platform: "vercel" },
+      { header: "x-vercel-ip", platform: "vercel" },
       // AWS/ELB
-      { header: 'x-amzn-trace-id', platform: 'aws' },
+      { header: "x-amzn-trace-id", platform: "aws" },
       // Standard X-Forwarded-For
-      { header: 'x-forwarded-for', platform: 'standard-proxy' },
+      { header: "x-forwarded-for", platform: "standard-proxy" },
       // Nginx
-      { header: 'x-real-ip', platform: 'nginx' },
+      { header: "x-real-ip", platform: "nginx" },
       // Apache
-      { header: 'x-client-ip', platform: 'apache' },
-      { header: 'x-forwarded', platform: 'apache' },
+      { header: "x-client-ip", platform: "apache" },
+      { header: "x-forwarded", platform: "apache" },
       // Standard forwarding
-      { header: 'forwarded', platform: 'rfc7239' },
-      { header: 'x-cluster-client-ip', platform: 'cluster' },
+      { header: "forwarded", platform: "rfc7239" },
+      { header: "x-cluster-client-ip", platform: "cluster" },
     ];
 
     // Attempt to extract IP from headers
@@ -56,9 +56,9 @@ class IPResolution {
       const value = req.headers[check.header] as string;
       if (value) {
         proxySources.push(check.platform);
-        
+
         // For headers with comma-separated values, get the first valid IP
-        const ips = value.split(',').map(ip => ip.trim());
+        const ips = value.split(",").map((ip) => ip.trim());
         for (const ip of ips) {
           const cleanIP = this.normalizeIP(ip);
           if (cleanIP && this.isValidIP(cleanIP)) {
@@ -66,23 +66,23 @@ class IPResolution {
             break;
           }
         }
-        
+
         if (detectedIP) break;
       }
     }
 
     // If no header-based IP found, check socket
     if (!detectedIP) {
-      const socketIP = req.socket?.remoteAddress || 
-                       req.connection?.remoteAddress;
+      const socketIP =
+        req.socket?.remoteAddress || req.connection?.remoteAddress;
       if (socketIP) {
         detectedIP = this.normalizeIP(socketIP);
-        proxySources.push('socket.remoteAddress');
+        proxySources.push("socket.remoteAddress");
       }
     }
 
     // Validate the detected IP
-    const finalIP = detectedIP || '127.0.0.1';
+    const finalIP = detectedIP || "127.0.0.1";
     const isRealIP = this.isPublicIP(finalIP);
 
     // Log IP resolution for debugging
@@ -90,15 +90,15 @@ class IPResolution {
       isRealIP,
       isProxied: proxySources.length > 0,
       sources: proxySources,
-      env: process.env.NODE_ENV
+      env: process.env.NODE_ENV,
     });
 
     return {
       ip: finalIP,
-      source: proxySources[0] || 'socket',
+      source: proxySources[0] || "socket",
       isRealIP,
       isProxied: proxySources.length > 0,
-      proxySources
+      proxySources,
     };
   }
 
@@ -106,25 +106,25 @@ class IPResolution {
    * Normalize IP address by removing IPv6 prefixes and cleaning format
    */
   private static normalizeIP(ip: string): string {
-    if (!ip) return '';
+    if (!ip) return "";
 
     // Remove IPv6 mapping prefix
-    if (ip.startsWith('::ffff:')) {
+    if (ip.startsWith("::ffff:")) {
       ip = ip.substring(7);
     }
 
     // Handle IPv6 localhost
-    if (ip === '::1') {
-      return '127.0.0.1';
+    if (ip === "::1") {
+      return "127.0.0.1";
     }
 
     // Remove port if present
-    if (ip.includes(':') && !ip.includes('.')) {
+    if (ip.includes(":") && !ip.includes(".")) {
       // Pure IPv6
       return ip;
-    } else if (ip.includes(':')) {
+    } else if (ip.includes(":")) {
       // IPv4:port, extract IP
-      const lastColon = ip.lastIndexOf(':');
+      const lastColon = ip.lastIndexOf(":");
       ip = ip.substring(0, lastColon);
     }
 
@@ -135,10 +135,11 @@ class IPResolution {
    * Check if string is a valid IP (v4 or v6)
    */
   private static isValidIP(ip: string): boolean {
-    if (!ip || typeof ip !== 'string') return false;
+    if (!ip || typeof ip !== "string") return false;
 
     // IPv4 validation
-    const ipv4Regex = /^(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)$/;
+    const ipv4Regex =
+      /^(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)$/;
     if (ipv4Regex.test(ip)) return true;
 
     // IPv6 validation (simplified)
@@ -155,26 +156,26 @@ class IPResolution {
     if (!this.isValidIP(ip)) return false;
 
     // Localhost
-    if (ip === '127.0.0.1' || ip === '::1') return false;
+    if (ip === "127.0.0.1" || ip === "::1") return false;
 
     // Private IPv4 ranges
-    if (ip.startsWith('10.')) return false;
-    if (ip.startsWith('192.168.')) return false;
+    if (ip.startsWith("10.")) return false;
+    if (ip.startsWith("192.168.")) return false;
     if (ip.match(/^172\.(1[6-9]|2\d|3[01])\./)) return false;
 
     // Link-local
-    if (ip.startsWith('169.254.')) return false;
+    if (ip.startsWith("169.254.")) return false;
 
     // Multicast
-    if (ip.startsWith('224.') || ip.startsWith('239.')) return false;
+    if (ip.startsWith("224.") || ip.startsWith("239.")) return false;
 
     // Reserved ranges
-    if (ip.startsWith('240.') || ip.startsWith('255.')) return false;
+    if (ip.startsWith("240.") || ip.startsWith("255.")) return false;
 
     // IPv6 ranges
-    if (ip.startsWith('fc00:') || ip.startsWith('fd00:')) return false; // ULA
-    if (ip.startsWith('fe80:')) return false; // Link-local
-    if (ip === '::') return false; // Unspecified
+    if (ip.startsWith("fc00:") || ip.startsWith("fd00:")) return false; // ULA
+    if (ip.startsWith("fe80:")) return false; // Link-local
+    if (ip === "::") return false; // Unspecified
 
     return true;
   }
@@ -184,11 +185,12 @@ class IPResolution {
    */
   public static formatIPForLogging(req: Request): string {
     const resolution = this.getClientIP(req);
-    const geoHeader = req.headers['cf-ipcountry'] || 
-                     req.headers['x-vercel-ip-country'] ||
-                     'unknown';
-    
-    return `${resolution.ip}${geoHeader && geoHeader !== 'unknown' ? ` (${geoHeader})` : ''}`;
+    const geoHeader =
+      req.headers["cf-ipcountry"] ||
+      req.headers["x-vercel-ip-country"] ||
+      "unknown";
+
+    return `${resolution.ip}${geoHeader && geoHeader !== "unknown" ? ` (${geoHeader})` : ""}`;
   }
 
   /**
@@ -209,12 +211,17 @@ class IPResolution {
   } {
     const resolution = this.getClientIP(req);
     const socketIP = req.socket?.remoteAddress;
-    
+
     const proxyHeaders: Record<string, string> = {};
     const proxyHeaderNames = [
-      'x-forwarded-for', 'x-real-ip', 'x-client-ip',
-      'cf-connecting-ip', 'fly-client-ip', 'x-vercel-forwarded-for',
-      'x-amzn-trace-id', 'forwarded'
+      "x-forwarded-for",
+      "x-real-ip",
+      "x-client-ip",
+      "cf-connecting-ip",
+      "fly-client-ip",
+      "x-vercel-forwarded-for",
+      "x-amzn-trace-id",
+      "forwarded",
     ];
 
     for (const headerName of proxyHeaderNames) {
@@ -228,7 +235,7 @@ class IPResolution {
       clientIP: resolution.ip,
       socketIP,
       proxyHeaders,
-      isBehindProxy: resolution.isProxied
+      isBehindProxy: resolution.isProxied,
     };
   }
 }

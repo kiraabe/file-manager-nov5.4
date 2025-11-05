@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { getBrowserInfo } from '@/utils/browserDetection';
+import { useEffect, useState } from "react";
+import { getBrowserInfo } from "@/utils/browserDetection";
 
 export const MobileBlocker = ({ children }: { children: React.ReactNode }) => {
   const [isMobile, setIsMobile] = useState<boolean | null>(null);
@@ -47,7 +47,8 @@ export const MobileBlocker = ({ children }: { children: React.ReactNode }) => {
             This application is optimized for desktop use only.
           </p>
           <p className="text-slate-400 text-center text-sm mb-8">
-            Please access this application using a desktop or laptop computer for the best experience.
+            Please access this application using a desktop or laptop computer
+            for the best experience.
           </p>
 
           {/* Footer */}

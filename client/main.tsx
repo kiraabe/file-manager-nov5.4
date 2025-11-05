@@ -16,61 +16,87 @@ import React, { startTransition } from "react";
 import { createRoot } from "react-dom/client";
 
 // Ensure JSX runtime is available in production
-if (typeof globalThis !== 'undefined' && !globalThis.React) {
+if (typeof globalThis !== "undefined" && !globalThis.React) {
   globalThis.React = React;
 }
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { ConnectionHealthChecker } from "@/utils/connectionHealth";
-import { setupDialogMonitoring, isPageStuck, cleanupStuckDialogs } from "@/utils/dialogCleanup";
+import {
+  setupDialogMonitoring,
+  isPageStuck,
+  cleanupStuckDialogs,
+} from "@/utils/dialogCleanup";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 // Enhanced global error handler for unhandled errors
-window.addEventListener('unhandledrejection', (event) => {
+window.addEventListener("unhandledrejection", (event) => {
   if (event.reason instanceof Error) {
     // Handle AbortErrors
-    if (event.reason.name === 'AbortError' ||
-        event.reason.message.includes('signal is aborted') ||
-        event.reason.message.includes('aborted') ||
-        event.reason.message.includes('The operation was aborted')) {
+    if (
+      event.reason.name === "AbortError" ||
+      event.reason.message.includes("signal is aborted") ||
+      event.reason.message.includes("aborted") ||
+      event.reason.message.includes("The operation was aborted")
+    ) {
       event.preventDefault();
-      console.log('[Global] Silently handled AbortError:', event.reason.message);
+      console.log(
+        "[Global] Silently handled AbortError:",
+        event.reason.message,
+      );
       return;
     }
 
     // Handle Failed to fetch errors
-    if (event.reason.message.includes('Failed to fetch') ||
-        event.reason.message.includes('fetch') ||
-        event.reason.name === 'TypeError' && event.reason.message.includes('fetch') ||
-        event.reason.name === 'NetworkError') {
+    if (
+      event.reason.message.includes("Failed to fetch") ||
+      event.reason.message.includes("fetch") ||
+      (event.reason.name === "TypeError" &&
+        event.reason.message.includes("fetch")) ||
+      event.reason.name === "NetworkError"
+    ) {
       event.preventDefault();
-      console.log('[Global] Silently handled fetch error:', event.reason.message);
+      console.log(
+        "[Global] Silently handled fetch error:",
+        event.reason.message,
+      );
       return;
     }
   }
 });
 
 // Enhanced global error handler for general errors
-window.addEventListener('error', (event) => {
+window.addEventListener("error", (event) => {
   if (event.error instanceof Error) {
     // Handle AbortErrors
-    if (event.error.name === 'AbortError' ||
-        event.error.message.includes('signal is aborted') ||
-        event.error.message.includes('aborted') ||
-        event.error.message.includes('The operation was aborted')) {
+    if (
+      event.error.name === "AbortError" ||
+      event.error.message.includes("signal is aborted") ||
+      event.error.message.includes("aborted") ||
+      event.error.message.includes("The operation was aborted")
+    ) {
       event.preventDefault();
-      console.log('[Global] Silently handled global AbortError:', event.error.message);
+      console.log(
+        "[Global] Silently handled global AbortError:",
+        event.error.message,
+      );
       return;
     }
 
     // Handle Failed to fetch errors
-    if (event.error.message.includes('Failed to fetch') ||
-        event.error.message.includes('fetch') ||
-        event.error.name === 'TypeError' && event.error.message.includes('fetch') ||
-        event.error.name === 'NetworkError') {
+    if (
+      event.error.message.includes("Failed to fetch") ||
+      event.error.message.includes("fetch") ||
+      (event.error.name === "TypeError" &&
+        event.error.message.includes("fetch")) ||
+      event.error.name === "NetworkError"
+    ) {
       event.preventDefault();
-      console.log('[Global] Silently handled global fetch error:', event.error.message);
+      console.log(
+        "[Global] Silently handled global fetch error:",
+        event.error.message,
+      );
       return;
     }
   }
@@ -443,11 +469,13 @@ const App = () => (
 // Additional error handlers for Suspense and other errors
 window.addEventListener("unhandledrejection", (event) => {
   // Check if this is an AbortError (already handled above)
-  if (event.reason instanceof Error &&
-      (event.reason.name === 'AbortError' ||
-       event.reason.message.includes('signal is aborted') ||
-       event.reason.message.includes('aborted') ||
-       event.reason.message.includes('The operation was aborted'))) {
+  if (
+    event.reason instanceof Error &&
+    (event.reason.name === "AbortError" ||
+      event.reason.message.includes("signal is aborted") ||
+      event.reason.message.includes("aborted") ||
+      event.reason.message.includes("The operation was aborted"))
+  ) {
     // Already handled by the enhanced handler above
     return;
   }
@@ -465,11 +493,13 @@ window.addEventListener("unhandledrejection", (event) => {
 
 window.addEventListener("error", (event) => {
   // Check if this is an AbortError (already handled above)
-  if (event.error instanceof Error &&
-      (event.error.name === 'AbortError' ||
-       event.error.message.includes('signal is aborted') ||
-       event.error.message.includes('aborted') ||
-       event.error.message.includes('The operation was aborted'))) {
+  if (
+    event.error instanceof Error &&
+    (event.error.name === "AbortError" ||
+      event.error.message.includes("signal is aborted") ||
+      event.error.message.includes("aborted") ||
+      event.error.message.includes("The operation was aborted"))
+  ) {
     // Already handled by the enhanced handler above
     return;
   }
