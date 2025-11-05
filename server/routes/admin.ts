@@ -4253,8 +4253,11 @@ export const toggleMaintenanceMode = async (req: Request, res: Response) => {
       await setSettingValue("maintenance_message", message, "maintenance");
     }
 
-    // Clear cache immediately
+    // Clear cache immediately and ensure complete reset
     clearMaintenanceCache();
+
+    // Force a fresh database read on the next request by waiting a tick
+    await new Promise(resolve => setImmediate(resolve));
 
     // If enabling maintenance mode, broadcast to all connected users and force logout non-admins
     if (enable) {
