@@ -141,9 +141,11 @@ async function testMaintenanceModeFix() {
     } else if (allowedLogin.status === 503 && allowedLogin.data.maintenance === true) {
       console.log('   ❌ ISSUE: Regular user still blocked after maintenance disabled!');
       console.log('   This indicates the cache was not properly cleared.');
+      console.log(`   Response: ${JSON.stringify(allowedLogin.data).substring(0, 200)}`);
       testPassed = false;
     } else {
       console.log(`   ⚠️ Got unexpected response: ${allowedLogin.status}`);
+      console.log(`   Response: ${JSON.stringify(allowedLogin.data).substring(0, 200)}`);
     }
 
     // Step 8: Final check - cache should not be holding stale maintenance flag
