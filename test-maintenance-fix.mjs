@@ -109,8 +109,8 @@ async function testMaintenanceModeFix() {
       testPassed = false;
     }
 
-    // Wait for cache to clear (the fix includes setImmediate)
-    await new Promise(resolve => setTimeout(resolve, 500));
+    // Wait for cache to clear (the fix includes setImmediate and full reset)
+    await new Promise(resolve => setTimeout(resolve, 2000));
 
     // Step 6: Verify ping endpoint returns 200
     console.log('\n6️⃣ Checking ping endpoint after disabling maintenance...');
