@@ -112,7 +112,14 @@ const getMaintenanceStatus = async () => {
 
 // Clear maintenance cache (call this when maintenance settings are updated)
 export const clearMaintenanceCache = () => {
-  maintenanceCache.lastCheck = 0;
+  maintenanceCache = {
+    mode: false,
+    message: "Database connection temporarily unavailable. Admin access available.",
+    lastCheck: 0,
+    cacheDuration: 30000,
+    backoffUntil: 0,
+  };
+  console.log("🧹 Maintenance cache cleared completely");
 };
 
 // Middleware to check maintenance mode for web requests
