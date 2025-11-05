@@ -261,11 +261,25 @@ export const handleLogin = async (req: Request, res: Response, next: NextFunctio
 // Register handler (admin only)
 export const handleRegister = async (req: Request, res: Response, next: NextFunction) => {
   try {
+    // Check maintenance mode - block registration if maintenance is active
+    const maintenanceActive = await isMaintenanceModeActive();
+    if (maintenanceActive) {
+      const maintenanceMessage = await getMaintenanceMessage();
+      console.log(`🔧 Maintenance mode active: Blocking registration attempt`);
+
+      return res.status(503).json({
+        error: 'Service unavailable',
+        message: maintenanceMessage,
+        maintenance: true,
+        details: 'The system is currently under maintenance. User registration is temporarily disabled.'
+      });
+    }
+
     const { name, email, password, role = 'user', departmentId } = req.body;
 
     if (!name || !email || !password || !departmentId) {
-      return res.status(400).json({ 
-        error: 'Name, email, password, and department ID are required' 
+      return res.status(400).json({
+        error: 'Name, email, password, and department ID are required'
       });
     }
 
