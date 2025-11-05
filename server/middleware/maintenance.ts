@@ -11,6 +11,7 @@ let maintenanceCache = {
   lastCheck: 0,
   cacheDuration: 30000, // 30 seconds cache
   backoffUntil: 0,
+  cacheCleared: 0, // Track when cache was last cleared to avoid backoff immediately after clear
 };
 
 /**
