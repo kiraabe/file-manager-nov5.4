@@ -851,6 +851,10 @@ if (process.env.NODE_ENV !== "production") {
 
   // Debug IP detection
   app.get("/api/debug/ip", debugIpDetection);
+
+  // Enhanced IP diagnostics (detailed proxy and configuration info)
+  app.get("/api/debug/ip-diagnostics", handleIPDiagnostics);
+  app.get("/api/debug/test-login-ip-logging", handleTestLoginIPLogging);
 }
 
 // === LANDHOLDING DEPARTMENT ROUTES ===
