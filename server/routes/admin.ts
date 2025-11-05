@@ -4254,9 +4254,7 @@ export const toggleMaintenanceMode = async (req: Request, res: Response) => {
     }
 
     // Clear cache immediately and ensure complete reset
-    console.log(`🔄 About to clear maintenance cache (enable=${enable})`);
     clearMaintenanceCache();
-    console.log(`✅ Maintenance cache cleared successfully`);
 
     // Force a fresh database read on the next request by waiting a tick
     await new Promise(resolve => setImmediate(resolve));
