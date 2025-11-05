@@ -810,6 +810,7 @@ app.post("/api/geolocation/bulk", authenticateToken, getBulkGeolocation);
 
 // === IP INFO ROUTE (Admin) ===
 app.get("/api/ip/info", authenticateToken, requireAdmin, handleGetIPInfo);
+app.get("/api/admin/ip-diagnostics", authenticateToken, requireAdmin, handleIPDiagnosticsAdminOnly);
 
 // === EMAIL VERIFICATION ROUTES ===
 app.post("/api/email-verification/send", sendVerificationEmail);
