@@ -212,6 +212,11 @@ import { setupLandholdingDepartments } from "./routes/setup-departments";
 
 // Import IP info route for IP detection diagnostics
 import { handleGetIPInfo } from "./routes/ip-info";
+import {
+  handleIPDiagnostics,
+  handleIPDiagnosticsAdminOnly,
+  handleTestLoginIPLogging
+} from "./routes/ip-diagnostics";
 
 // Import test routes (development only)
 import {
