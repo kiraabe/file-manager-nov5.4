@@ -47,21 +47,19 @@ const extractUserFromToken = async (req: Request): Promise<any | null> => {
 const getMaintenanceStatus = async () => {
   const now = Date.now();
 
-  // If DB init is intentionally skipped, force maintenance without DB queries
-  if (process.env.SKIP_DB_INIT === "true") {
-    maintenanceCache.mode = true;
-    maintenanceCache.message =
-      "PostgreSQL is temporarily unavailable. Please try again later. Admin access available.";
-    maintenanceCache.lastCheck = now;
-    return { mode: true, message: maintenanceCache.message };
-  }
-
   // Use cached value if still valid
   if (now - maintenanceCache.lastCheck < maintenanceCache.cacheDuration) {
     return {
       mode: maintenanceCache.mode,
       message: maintenanceCache.message,
     };
+  }
+
+  // If DB init is intentionally skipped, still try to query DB for explicit maintenance flag
+  // Only force maintenance if we truly cannot connect
+  if (process.env.SKIP_DB_INIT === "true") {
+    // Continue to DB query to check actual maintenance_mode setting
+    // But don't force maintenance - let the query result determine the status
   }
 
   // If we're in error backoff, avoid hitting DB repeatedly
