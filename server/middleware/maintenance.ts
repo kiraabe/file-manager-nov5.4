@@ -90,9 +90,6 @@ const getMaintenanceStatus = async () => {
     maintenanceCache.lastCheck = now;
     maintenanceCache.backoffUntil = 0;
 
-    // Log the retrieved value for debugging
-    console.log(`[Maintenance Status] Mode: ${maintenanceCache.mode} (DB value: "${maintenanceModeValue}")`);
-
     return {
       mode: maintenanceCache.mode,
       message: maintenanceCache.message,
@@ -286,7 +283,7 @@ export const checkMaintenanceMode = async (
           </head>
           <body>
             <div class="maintenance-container">
-              <div class="maintenance-icon">🔧</div>
+              <div class="maintenance-icon">���</div>
               <h1 class="maintenance-title">System Under Maintenance</h1>
               <p class="maintenance-message">${message}</p>
               <div class="maintenance-footer">
