@@ -7,6 +7,7 @@ import GeolocationService from '../services/geolocationService';
 import { v4 as uuidv4 } from 'uuid';
 import { UAParser } from 'ua-parser-js';
 import { LoginProtectionService, autoUnlockExpiredAccounts } from '../middleware/loginProtection';
+import { isMaintenanceModeActive, getMaintenanceMessage } from '../middleware/maintenance';
 
 interface AuthRequest extends Request {
   user?: any;
