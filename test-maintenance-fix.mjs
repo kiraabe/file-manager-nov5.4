@@ -90,7 +90,7 @@ async function testMaintenanceModeFix() {
 
     // Step 5: Disable maintenance mode
     console.log('\n5️⃣ Disabling maintenance mode...');
-    const disableResponse = await axios.post(`${BASE_URL}/api/admin/toggle-maintenance-mode`, {
+    const disableResponse = await axios.post(`${BASE_URL}/api/admin/maintenance/toggle`, {
       enable: false
     }, {
       headers: {
@@ -155,7 +155,7 @@ async function testMaintenanceModeFix() {
 
     // Step 9: Re-enable and test again to ensure it works multiple times
     console.log('\n9️⃣ Testing toggle works multiple times...');
-    const enableAgain = await axios.post(`${BASE_URL}/api/admin/toggle-maintenance-mode`, {
+    const enableAgain = await axios.post(`${BASE_URL}/api/admin/maintenance/toggle`, {
       enable: true
     }, {
       headers: {
@@ -170,7 +170,7 @@ async function testMaintenanceModeFix() {
       
       // Disable again
       await new Promise(resolve => setTimeout(resolve, 500));
-      const disableAgain = await axios.post(`${BASE_URL}/api/admin/toggle-maintenance-mode`, {
+      const disableAgain = await axios.post(`${BASE_URL}/api/admin/maintenance/toggle`, {
         enable: false
       }, {
         headers: {
