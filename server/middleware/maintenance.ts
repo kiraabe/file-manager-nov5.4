@@ -255,26 +255,45 @@ export const checkMaintenanceModeForAuth = async (
       return next();
     }
 
-    // Always allow login attempts during maintenance mode
-    // The login handler will determine if the user is an admin
+    // Allow login attempts - the login handler will enforce admin-only access
     if (req.path === "/api/auth/login" && req.method === "POST") {
       return next();
     }
 
-    // If maintenance mode is active, check if user is admin
-    if (mode) {
-      // Check if user is authenticated and is admin
+    // Block non-admin users from all other auth routes during maintenance
+    if (mode && (req.path.startsWith("/api/auth/") || req.path.startsWith("/api/"))) {
+      // Get user if authenticated
       const user = (req as any).user;
-      if (!user || user.role !== "admin") {
+
+      // For protected routes (those with authentication), check if user is admin
+      if (user && user.role !== "admin") {
         return res.status(503).json({
           error: "Service temporarily unavailable",
           message: message,
           maintenance: true,
+          details: "The system is currently under maintenance. Only administrators can access the system at this time."
+        });
+      }
+
+      // For unprotected auth routes (register, password reset, etc.), block them
+      if (!user && (
+        req.path === "/api/auth/register" ||
+        req.path === "/api/auth/request-password-reset" ||
+        req.path === "/api/auth/reset-password" ||
+        req.path === "/api/auth/forgot-password" ||
+        req.path === "/api/auth/verify-reset-otp" ||
+        req.path === "/api/auth/secure-reset-password"
+      )) {
+        return res.status(503).json({
+          error: "Service temporarily unavailable",
+          message: message,
+          maintenance: true,
+          details: "The system is currently under maintenance. User registration and password reset are temporarily disabled."
         });
       }
     }
 
-    // Maintenance mode is off or user is admin, continue normally
+    // Maintenance mode is off or request is allowed, continue normally
     next();
   } catch (error) {
     console.error("Error in authenticated maintenance mode middleware:", error);
