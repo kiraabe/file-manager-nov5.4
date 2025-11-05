@@ -128,7 +128,6 @@ export const clearMaintenanceCache = () => {
   maintenanceCache.message = "Database connection temporarily unavailable. Admin access available.";
   maintenanceCache.backoffUntil = 0;  // Clear any backoff state
   maintenanceCache.cacheCleared = now;  // Mark when cache was cleared
-  console.log("🧹 Maintenance cache cleared: forced DB refresh on next request");
 };
 
 // Middleware to check maintenance mode for web requests
@@ -283,7 +282,7 @@ export const checkMaintenanceMode = async (
           </head>
           <body>
             <div class="maintenance-container">
-              <div class="maintenance-icon">���</div>
+              <div class="maintenance-icon">🔧</div>
               <h1 class="maintenance-title">System Under Maintenance</h1>
               <p class="maintenance-message">${message}</p>
               <div class="maintenance-footer">
