@@ -1,5 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { models } from "../db/postgresql-init";
+import jwtUtils from "../auth";
+import { User } from "../db/connection";
 
 // Cache maintenance mode status to avoid database queries on every request
 let maintenanceCache = {
