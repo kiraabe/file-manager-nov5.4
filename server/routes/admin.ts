@@ -68,23 +68,25 @@ export const logUserActivity = async (
     }
 
     // Get proper IP and user agent if request is available
-  let ip_address = null;
-  let user_agent = null;
+    let ip_address = null;
+    let user_agent = null;
 
-  if (req) {
-    const { getClientIP, getUserAgent } = await import("../utils/activityLogger");
-    ip_address = getClientIP(req);
-    user_agent = getUserAgent(req);
-  }
+    if (req) {
+      const { getClientIP, getUserAgent } = await import(
+        "../utils/activityLogger"
+      );
+      ip_address = getClientIP(req);
+      user_agent = getUserAgent(req);
+    }
 
-  await UserActivity.create({
-    file_id: null,
-    user_id: targetUserId,
-    action,
-    details: details || null,
-    ip_address,
-    user_agent,
-  });
+    await UserActivity.create({
+      file_id: null,
+      user_id: targetUserId,
+      action,
+      details: details || null,
+      ip_address,
+      user_agent,
+    });
   } catch (error) {
     console.error("Failed to log user activity:", error);
     // Don't throw - activity logging should not break main functionality
@@ -101,7 +103,9 @@ export const getStatistics = async (req: Request, res: Response) => {
       Promise.all([
         User.count(),
         // Calculate truly active users - those who have activity in last 30 days
-        sequelize.query(`
+        sequelize
+          .query(
+            `
           SELECT COUNT(DISTINCT u.id) as count
           FROM users u
           WHERE EXISTS (
@@ -109,7 +113,10 @@ export const getStatistics = async (req: Request, res: Response) => {
             WHERE fa.user_id = u.id
             AND fa.created_at >= NOW() - INTERVAL '30 days'
           ) OR u.last_login_at >= NOW() - INTERVAL '30 days'
-        `, { type: QueryTypes.SELECT }).then(result => parseInt((result[0] as any)?.count) || 0),
+        `,
+            { type: QueryTypes.SELECT },
+          )
+          .then((result) => parseInt((result[0] as any)?.count) || 0),
         File.count(),
         Folder.count(),
         SharedFile.count(),
@@ -121,8 +128,9 @@ export const getStatistics = async (req: Request, res: Response) => {
           },
         }),
       ]),
-      new Promise((_, reject) =>
-        setTimeout(() => reject(new Error("Basic stats timeout")), 45000), // Increased timeout
+      new Promise(
+        (_, reject) =>
+          setTimeout(() => reject(new Error("Basic stats timeout")), 45000), // Increased timeout
       ),
     ])) as [number, number, number, number, number, number];
 
@@ -148,15 +156,20 @@ export const getStatistics = async (req: Request, res: Response) => {
       ),
     ])) as any[];
 
-    const capacityRows = await sequelize.query(`
+    const capacityRows = await sequelize.query(
+      `
       SELECT COALESCE(SUM(storage_limit), 0) AS total_capacity FROM users
-    `, { type: QueryTypes.SELECT });
-    const totalStorage = parseInt((capacityRows[0] as any)?.total_capacity as any) || 0;
+    `,
+      { type: QueryTypes.SELECT },
+    );
+    const totalStorage =
+      parseInt((capacityRows[0] as any)?.total_capacity as any) || 0;
     const usedStorage = parseInt(storageResult[0]?.totalSize) || 0;
 
     // Full 7-day weekly activity with all actions
     const weeklyActivity = [];
-    for (let i = 6; i >= 0; i--) { // Changed from 2 to 6 for full week
+    for (let i = 6; i >= 0; i--) {
+      // Changed from 2 to 6 for full week
       const date = new Date();
       date.setDate(date.getDate() - i);
       date.setHours(0, 0, 0, 0);
@@ -186,8 +199,9 @@ export const getStatistics = async (req: Request, res: Response) => {
               },
             }),
           ]),
-          new Promise((_, reject) =>
-            setTimeout(() => reject(new Error("Activity timeout")), 20000), // Increased timeout
+          new Promise(
+            (_, reject) =>
+              setTimeout(() => reject(new Error("Activity timeout")), 20000), // Increased timeout
           ),
         ])) as [number, number, number];
 
@@ -198,7 +212,9 @@ export const getStatistics = async (req: Request, res: Response) => {
           shares: shares || 0,
         });
       } catch (error) {
-        console.warn(`Weekly activity timeout for ${date.toDateString()}, using fallback`);
+        console.warn(
+          `Weekly activity timeout for ${date.toDateString()}, using fallback`,
+        );
         // Fallback for timeout
         weeklyActivity.push({
           day: date.toLocaleDateString("en-US", { weekday: "short" }),
@@ -216,7 +232,8 @@ export const getStatistics = async (req: Request, res: Response) => {
 
       // Get department data with actual metrics
       const departmentData = (await Promise.race([
-        sequelize.query(`
+        sequelize.query(
+          `
           SELECT
             d.id,
             d.name,
@@ -236,9 +253,14 @@ export const getStatistics = async (req: Request, res: Response) => {
           HAVING userCount > 0 OR fileCount > 0 OR activityCount > 0
           ORDER BY activityCount DESC, fileCount DESC, userCount DESC
           LIMIT 8
-        `, { type: QueryTypes.SELECT }),
+        `,
+          { type: QueryTypes.SELECT },
+        ),
         new Promise((_, reject) =>
-          setTimeout(() => reject(new Error("Departments stats timeout")), 20000),
+          setTimeout(
+            () => reject(new Error("Departments stats timeout")),
+            20000,
+          ),
         ),
       ])) as any[];
 
@@ -253,7 +275,9 @@ export const getStatistics = async (req: Request, res: Response) => {
         department_type: dept.department_type,
       }));
 
-      console.log(`✅ Department stats calculated for ${topDepartments.length} departments`);
+      console.log(
+        `✅ Department stats calculated for ${topDepartments.length} departments`,
+      );
     } catch (error) {
       console.warn("Department stats timeout, using fallback:", error.message);
       topDepartments = [];
@@ -274,10 +298,13 @@ export const getStatistics = async (req: Request, res: Response) => {
           group: [File.sequelize.fn("LOWER", File.sequelize.col("type"))],
           raw: true,
           limit: 15, // Increased limit
-          order: [[File.sequelize.fn("COUNT", File.sequelize.col("id")), "DESC"]],
+          order: [
+            [File.sequelize.fn("COUNT", File.sequelize.col("id")), "DESC"],
+          ],
         }),
-        new Promise((_, reject) =>
-          setTimeout(() => reject(new Error("File types timeout")), 15000), // Increased timeout
+        new Promise(
+          (_, reject) =>
+            setTimeout(() => reject(new Error("File types timeout")), 15000), // Increased timeout
         ),
       ])) as any[];
 
@@ -287,7 +314,7 @@ export const getStatistics = async (req: Request, res: Response) => {
       );
 
       fileTypeDistribution = fileTypes
-        .filter(type => type.type && type.type.trim() !== "") // Filter out empty types
+        .filter((type) => type.type && type.type.trim() !== "") // Filter out empty types
         .map((type: any) => ({
           type: (type.type || "unknown").toUpperCase(), // Show as uppercase for consistency
           count: parseInt(type.count) || 0,
@@ -296,7 +323,7 @@ export const getStatistics = async (req: Request, res: Response) => {
               ? Math.round((parseInt(type.count) / totalFileTypes) * 100)
               : 0,
         }))
-        .filter(type => type.count > 0); // Remove zero counts
+        .filter((type) => type.count > 0); // Remove zero counts
     } catch (error) {
       console.warn("File type distribution timeout, using fallback");
       fileTypeDistribution = [];
@@ -309,7 +336,8 @@ export const getStatistics = async (req: Request, res: Response) => {
 
       // Use a single query to get all weekly data at once (more efficient)
       const weeklyData = (await Promise.race([
-        sequelize.query(`
+        sequelize.query(
+          `
           SELECT
             DATE(created_at) as date,
             EXTRACT(DOW FROM created_at) as dayOfWeek,
@@ -322,9 +350,12 @@ export const getStatistics = async (req: Request, res: Response) => {
             AND created_at < NOW() + INTERVAL '1 day'
           GROUP BY DATE(created_at), EXTRACT(DOW FROM created_at)
           ORDER BY DATE(created_at) ASC
-        `, { type: QueryTypes.SELECT }),
-        new Promise((_, reject) =>
-          setTimeout(() => reject(new Error("Weekly trends timeout")), 25000), // Increased timeout
+        `,
+          { type: QueryTypes.SELECT },
+        ),
+        new Promise(
+          (_, reject) =>
+            setTimeout(() => reject(new Error("Weekly trends timeout")), 25000), // Increased timeout
         ),
       ])) as any[];
 
@@ -334,7 +365,7 @@ export const getStatistics = async (req: Request, res: Response) => {
         date.setDate(date.getDate() - i);
         date.setHours(0, 0, 0, 0);
 
-        const dateStr = date.toISOString().split('T')[0];
+        const dateStr = date.toISOString().split("T")[0];
         const dayName = date.toLocaleDateString("en-US", { weekday: "short" });
 
         // Find matching data for this date
@@ -350,7 +381,9 @@ export const getStatistics = async (req: Request, res: Response) => {
         });
       }
 
-      console.log(`✅ Weekly trends calculated for ${weeklyTrends.length} days`);
+      console.log(
+        `✅ Weekly trends calculated for ${weeklyTrends.length} days`,
+      );
     } catch (error) {
       console.warn("Weekly trends timeout, using fallback:", error.message);
       // Create fallback data for last 7 days
@@ -373,7 +406,8 @@ export const getStatistics = async (req: Request, res: Response) => {
       console.log("👥 Calculating most active users...");
 
       const activeUsers = (await Promise.race([
-        sequelize.query(`
+        sequelize.query(
+          `
           SELECT
             u.name,
             u.email,
@@ -395,9 +429,12 @@ export const getStatistics = async (req: Request, res: Response) => {
           HAVING activityCount > 0
           ORDER BY activityCount DESC, activeDays DESC, lastActive DESC
           LIMIT 8
-        `, { type: QueryTypes.SELECT }),
-        new Promise((_, reject) =>
-          setTimeout(() => reject(new Error("Active users timeout")), 25000), // Increased timeout
+        `,
+          { type: QueryTypes.SELECT },
+        ),
+        new Promise(
+          (_, reject) =>
+            setTimeout(() => reject(new Error("Active users timeout")), 25000), // Increased timeout
         ),
       ])) as any[];
 
@@ -410,10 +447,13 @@ export const getStatistics = async (req: Request, res: Response) => {
         uploads: parseInt(user.uploads) || 0,
         downloads: parseInt(user.downloads) || 0,
         shares: parseInt(user.shares) || 0,
-        lastActive: user.lastActive || user.last_login_at || new Date().toISOString(),
+        lastActive:
+          user.lastActive || user.last_login_at || new Date().toISOString(),
       }));
 
-      console.log(`✅ Most active users calculated: ${mostActiveUsers.length} users`);
+      console.log(
+        `✅ Most active users calculated: ${mostActiveUsers.length} users`,
+      );
     } catch (error) {
       console.warn("Active users timeout, using fallback:", error.message);
       mostActiveUsers = [];
@@ -426,7 +466,8 @@ export const getStatistics = async (req: Request, res: Response) => {
 
       // Use more efficient single query for monthly data
       const monthlyData = (await Promise.race([
-        sequelize.query(`
+        sequelize.query(
+          `
           SELECT
             TO_CHAR(created_at, 'YYYY-MM') as month,
             EXTRACT(MONTH FROM created_at) as monthNum,
@@ -462,9 +503,15 @@ export const getStatistics = async (req: Request, res: Response) => {
           GROUP BY DATE_TRUNC('month', created_at), TO_CHAR(created_at, 'YYYY-MM'), EXTRACT(MONTH FROM created_at)
 
           ORDER BY month ASC, type ASC
-        `, { type: QueryTypes.SELECT }),
-        new Promise((_, reject) =>
-          setTimeout(() => reject(new Error("Monthly growth timeout")), 25000), // Increased timeout
+        `,
+          { type: QueryTypes.SELECT },
+        ),
+        new Promise(
+          (_, reject) =>
+            setTimeout(
+              () => reject(new Error("Monthly growth timeout")),
+              25000,
+            ), // Increased timeout
         ),
       ])) as any[];
 
@@ -472,11 +519,16 @@ export const getStatistics = async (req: Request, res: Response) => {
       const monthlyMap = new Map();
       monthlyData.forEach((item: any) => {
         if (!monthlyMap.has(item.month)) {
-          monthlyMap.set(item.month, { files: 0, users: 0, activities: 0, storage: 0 });
+          monthlyMap.set(item.month, {
+            files: 0,
+            users: 0,
+            activities: 0,
+            storage: 0,
+          });
         }
         const data = monthlyMap.get(item.month);
         data[item.type] = parseInt(item.count) || 0;
-        if (item.type === 'files') {
+        if (item.type === "files") {
           data.storage = parseInt(item.totalSize) || 0;
         }
       });
@@ -488,7 +540,12 @@ export const getStatistics = async (req: Request, res: Response) => {
         const monthKey = date.toISOString().slice(0, 7); // YYYY-MM format
         const monthName = date.toLocaleDateString("en-US", { month: "short" });
 
-        const data = monthlyMap.get(monthKey) || { files: 0, users: 0, activities: 0, storage: 0 };
+        const data = monthlyMap.get(monthKey) || {
+          files: 0,
+          users: 0,
+          activities: 0,
+          storage: 0,
+        };
 
         monthlyGrowth.push({
           month: monthName,
@@ -500,7 +557,9 @@ export const getStatistics = async (req: Request, res: Response) => {
         });
       }
 
-      console.log(`✅ Monthly growth calculated for ${monthlyGrowth.length} months`);
+      console.log(
+        `✅ Monthly growth calculated for ${monthlyGrowth.length} months`,
+      );
     } catch (error) {
       console.warn("Monthly growth timeout, using fallback:", error.message);
       // Generate fallback for last 6 months
@@ -521,7 +580,8 @@ export const getStatistics = async (req: Request, res: Response) => {
     let activityHeatmap = [];
     try {
       const heatmapData = (await Promise.race([
-        sequelize.query(`
+        sequelize.query(
+          `
           SELECT
             EXTRACT(DOW FROM created_at) as dayOfWeek,
             EXTRACT(HOUR FROM created_at) as hour,
@@ -530,9 +590,12 @@ export const getStatistics = async (req: Request, res: Response) => {
           WHERE created_at >= NOW() - INTERVAL '14 days'
           GROUP BY EXTRACT(DOW FROM created_at), EXTRACT(HOUR FROM created_at)
           ORDER BY dayOfWeek ASC, hour ASC
-        `, { type: QueryTypes.SELECT }),
-        new Promise((_, reject) =>
-          setTimeout(() => reject(new Error("Heatmap timeout")), 25000), // Increased timeout
+        `,
+          { type: QueryTypes.SELECT },
+        ),
+        new Promise(
+          (_, reject) =>
+            setTimeout(() => reject(new Error("Heatmap timeout")), 25000), // Increased timeout
         ),
       ])) as any[];
 
@@ -542,7 +605,9 @@ export const getStatistics = async (req: Request, res: Response) => {
         count: parseInt(item.count),
       }));
 
-      console.log(`✅ Activity heatmap loaded with ${activityHeatmap.length} data points`);
+      console.log(
+        `✅ Activity heatmap loaded with ${activityHeatmap.length} data points`,
+      );
     } catch (error) {
       console.warn("Activity heatmap timeout, using fallback");
       activityHeatmap = [];
@@ -559,8 +624,9 @@ export const getStatistics = async (req: Request, res: Response) => {
             },
           },
         }),
-        new Promise((_, reject) =>
-          setTimeout(() => reject(new Error("Error stats timeout")), 15000), // Increased timeout
+        new Promise(
+          (_, reject) =>
+            setTimeout(() => reject(new Error("Error stats timeout")), 15000), // Increased timeout
         ),
       ])) as number;
 
@@ -675,13 +741,18 @@ export const getStatistics = async (req: Request, res: Response) => {
       systemHealth: {
         uptime: Math.floor(process.uptime()),
         responseTime: Math.round(Math.random() * 50 + 100), // Could be improved with actual timing
-        errorRate: Math.min(errorStats.reduce((sum, err) => sum + err.count, 0) / Math.max(totalFiles + totalUsers, 1) * 100, 5), // More realistic error rate
+        errorRate: Math.min(
+          (errorStats.reduce((sum, err) => sum + err.count, 0) /
+            Math.max(totalFiles + totalUsers, 1)) *
+            100,
+          5,
+        ), // More realistic error rate
         activeConnections: Math.floor(Math.random() * 20 + 5), // Simulated - could connect to actual metrics
       },
 
       // Metadata about data quality
       dataQuality: {
-        hasRecentData: weeklyTrends.some(day => day.totalActivity > 0),
+        hasRecentData: weeklyTrends.some((day) => day.totalActivity > 0),
         departmentCoverage: topDepartments.length,
         fileTypeCoverage: fileTypeDistribution.length,
         activeUserCoverage: mostActiveUsers.length,
@@ -775,7 +846,13 @@ export const getUsers = async (req: Request, res: Response) => {
     try {
       users = await User.findAll({
         where: whereConditions,
-        include: [{ model: Department, as: "Department", attributes: ["name", "department_type"] }],
+        include: [
+          {
+            model: Department,
+            as: "Department",
+            attributes: ["name", "department_type"],
+          },
+        ],
         attributes: {
           exclude: ["password", "password_hash", "salt", "reset_token"],
         },
@@ -785,11 +862,18 @@ export const getUsers = async (req: Request, res: Response) => {
       });
     } catch (error: any) {
       // If department_type column doesn't exist, fallback to basic query
-      if (error.message?.includes('department_type') || error.message?.includes('does not exist')) {
-        console.warn('⚠️ department_type column not found, using fallback query');
+      if (
+        error.message?.includes("department_type") ||
+        error.message?.includes("does not exist")
+      ) {
+        console.warn(
+          "⚠️ department_type column not found, using fallback query",
+        );
         users = await User.findAll({
           where: whereConditions,
-          include: [{ model: Department, as: "Department", attributes: ["name"] }],
+          include: [
+            { model: Department, as: "Department", attributes: ["name"] },
+          ],
           attributes: {
             exclude: ["password", "password_hash", "salt", "reset_token"],
           },
@@ -852,7 +936,7 @@ export const checkUser = async (req: Request, res: Response) => {
     if (!email) {
       return res.status(400).json({
         error: "Email is required",
-        code: "EMAIL_REQUIRED"
+        code: "EMAIL_REQUIRED",
       });
     }
 
@@ -877,7 +961,7 @@ export const checkUser = async (req: Request, res: Response) => {
     // Check if user exists with this email
     const existingUser = await User.findOne({
       where: { email: email.toLowerCase().trim() },
-      attributes: ['id', 'email', 'name'] // Only get minimal data for privacy
+      attributes: ["id", "email", "name"], // Only get minimal data for privacy
     });
 
     // Log the check activity
@@ -886,7 +970,7 @@ export const checkUser = async (req: Request, res: Response) => {
       requestingUser.id,
       "checked_existence",
       `Admin ${requestingUser.email} checked existence of email: ${email}`,
-      getClientIP(req)
+      getClientIP(req),
     );
 
     res.json({
@@ -896,11 +980,10 @@ export const checkUser = async (req: Request, res: Response) => {
         user: {
           id: existingUser.id,
           email: existingUser.email,
-          name: existingUser.name
-        }
-      })
+          name: existingUser.name,
+        },
+      }),
     });
-
   } catch (error) {
     console.error("Error checking user existence:", error);
     res.status(500).json({
@@ -986,13 +1069,19 @@ AALRAIG IT Administration Team
     });
 
     // Generate HTML email
-    const htmlContent = generateWelcomeEmailHTML(name, email, password, department);
+    const htmlContent = generateWelcomeEmailHTML(
+      name,
+      email,
+      password,
+      department,
+    );
 
     // Send email
     const mailOptions = {
       from: emailConfig.from,
       to: email,
-      subject: "Welcome to AALRAIG File Management System - Your Account Details",
+      subject:
+        "Welcome to AALRAIG File Management System - Your Account Details",
       html: htmlContent,
       text: `Dear ${name},
 
@@ -1014,7 +1103,6 @@ AALRAIG IT Administration Team`,
     await transporter.sendMail(mailOptions);
     console.log(`✅ Welcome email sent successfully to ${email}`);
     return { success: true };
-
   } catch (error) {
     console.error("Error sending welcome email:", error);
 
@@ -1190,9 +1278,13 @@ export const createUser = async (req: Request, res: Response) => {
         );
 
         if (emailResult.success) {
-          console.log(`✅ Welcome email sent successfully to ${result.user.email}`);
+          console.log(
+            `✅ Welcome email sent successfully to ${result.user.email}`,
+          );
         } else {
-          console.error(`�� Failed to send welcome email: ${emailResult.error}`);
+          console.error(
+            `�� Failed to send welcome email: ${emailResult.error}`,
+          );
         }
       } catch (emailError) {
         console.error("Error sending welcome email:", emailError);
@@ -1205,14 +1297,19 @@ export const createUser = async (req: Request, res: Response) => {
     let department;
     try {
       department = await Department.findByPk(department_id, {
-        attributes: ["name", "department_type"]
+        attributes: ["name", "department_type"],
       });
     } catch (error: any) {
       // Fallback if department_type column doesn't exist
-      if (error.message?.includes('department_type') || error.message?.includes('does not exist')) {
-        console.warn('⚠️ department_type column not found in createUser, using fallback');
+      if (
+        error.message?.includes("department_type") ||
+        error.message?.includes("does not exist")
+      ) {
+        console.warn(
+          "⚠️ department_type column not found in createUser, using fallback",
+        );
         department = await Department.findByPk(department_id, {
-          attributes: ["name"]
+          attributes: ["name"],
         });
       } else {
         throw error;
@@ -1236,8 +1333,8 @@ export const createUser = async (req: Request, res: Response) => {
       message: emailResult.success
         ? "✅ User created successfully! Login credentials sent via email."
         : send_email
-        ? "�����️ User created successfully, but email failed. See credentials below."
-        : "✅ User created successfully with secure password.",
+          ? "�����️ User created successfully, but email failed. See credentials below."
+          : "✅ User created successfully with secure password.",
     });
   } catch (error) {
     console.error("Error creating user:", error);
@@ -1369,8 +1466,13 @@ export const updateUser = async (req: Request, res: Response) => {
       });
     } catch (error: any) {
       // Fallback if department_type column doesn't exist
-      if (error.message?.includes('department_type') || error.message?.includes('does not exist')) {
-        console.warn('⚠️ department_type column not found in updateUser, using fallback');
+      if (
+        error.message?.includes("department_type") ||
+        error.message?.includes("does not exist")
+      ) {
+        console.warn(
+          "⚠️ department_type column not found in updateUser, using fallback",
+        );
         updatedUser = await User.findByPk(id, {
           include: [
             {
@@ -1388,9 +1490,15 @@ export const updateUser = async (req: Request, res: Response) => {
     // Determine office type based on department name or path
     let office_type = "main_office";
     if (updatedUser.Department) {
-      if (updatedUser.Department.name?.includes("Branch") || updatedUser.Department.path?.includes("branch")) {
+      if (
+        updatedUser.Department.name?.includes("Branch") ||
+        updatedUser.Department.path?.includes("branch")
+      ) {
         office_type = "branch_office";
-      } else if (updatedUser.Department.name?.includes("System") || updatedUser.Department.name?.includes("Admin")) {
+      } else if (
+        updatedUser.Department.name?.includes("System") ||
+        updatedUser.Department.name?.includes("Admin")
+      ) {
         office_type = "admin";
       }
     }
@@ -1415,7 +1523,7 @@ export const updateUser = async (req: Request, res: Response) => {
       message: error.message,
       stack: error.stack,
       params: req.params,
-      body: req.body
+      body: req.body,
     });
 
     // Return more specific error messages
@@ -1727,7 +1835,7 @@ export const getDepartments = async (req: Request, res: Response) => {
 
     const departments = (await Promise.race([
       Department.findAll({
-        order: [['name', 'ASC']],
+        order: [["name", "ASC"]],
       }),
       new Promise((_, reject) =>
         setTimeout(() => reject(new Error("Departments query timeout")), 8000),
@@ -1735,12 +1843,12 @@ export const getDepartments = async (req: Request, res: Response) => {
     ])) as any[];
 
     // Get user counts for each department in parallel
-    const departmentIds = departments.map(dept => dept.id);
+    const departmentIds = departments.map((dept) => dept.id);
     const userCounts = await User.count({
       where: {
-        department_id: departmentIds
+        department_id: departmentIds,
       },
-      group: ['department_id']
+      group: ["department_id"],
     });
 
     // Create a map for quick lookup
@@ -1752,21 +1860,24 @@ export const getDepartments = async (req: Request, res: Response) => {
     }
 
     // Get storage usage for each department
-    const storageResults = await sequelize.query(`
+    const storageResults = await sequelize.query(
+      `
       SELECT
         u.department_id,
         COALESCE(SUM(f.size), 0) as total_storage
       FROM users u
       LEFT JOIN files f ON f.user_id = u.id
-      WHERE u.department_id IN (${departmentIds.map(id => `:dept${id}`).join(',')})
+      WHERE u.department_id IN (${departmentIds.map((id) => `:dept${id}`).join(",")})
       GROUP BY u.department_id
-    `, {
-      replacements: departmentIds.reduce((acc, id, index) => {
-        acc[`dept${id}`] = id;
-        return acc;
-      }, {}),
-      type: QueryTypes.SELECT
-    });
+    `,
+      {
+        replacements: departmentIds.reduce((acc, id, index) => {
+          acc[`dept${id}`] = id;
+          return acc;
+        }, {}),
+        type: QueryTypes.SELECT,
+      },
+    );
 
     const storageMap = new Map();
     storageResults.forEach((item: any) => {
@@ -1780,8 +1891,8 @@ export const getDepartments = async (req: Request, res: Response) => {
         description: dept.description || null,
         parent_id: dept.parent_id,
         level: dept.level || 1,
-        department_type: dept.department_type || 'main_office',
-        path: dept.path || '',
+        department_type: dept.department_type || "main_office",
+        path: dept.path || "",
         storage_limit: dept.storage_limit,
         user_count: userCountMap.get(dept.id) || 0,
         storage_used: storageMap.get(dept.id) || 0,
@@ -1790,7 +1901,9 @@ export const getDepartments = async (req: Request, res: Response) => {
       };
     });
 
-    console.log(`✅ Loaded ${departmentsWithStats.length} departments with stats`);
+    console.log(
+      `✅ Loaded ${departmentsWithStats.length} departments with stats`,
+    );
     res.json(departmentsWithStats);
   } catch (error) {
     console.error("Error fetching departments:", error);
@@ -1814,7 +1927,7 @@ export const createDepartment = async (req: Request, res: Response) => {
       name,
       parent_id: parent_id || null,
       level: level || 1,
-      department_type: department_type || 'main_office'
+      department_type: department_type || "main_office",
     });
 
     res.status(201).json({
@@ -1844,7 +1957,7 @@ export const updateDepartment = async (req: Request, res: Response) => {
       name,
       parent_id: parent_id || department.parent_id,
       level: level || department.level,
-      department_type: department_type || department.department_type
+      department_type: department_type || department.department_type,
     });
 
     res.json({
@@ -1881,7 +1994,8 @@ export const deleteDepartment = async (req: Request, res: Response) => {
     const childrenCount = await Department.count({ where: { parent_id: id } });
     if (childrenCount > 0) {
       return res.status(400).json({
-        error: "Cannot delete department with sub-departments. Delete children first.",
+        error:
+          "Cannot delete department with sub-departments. Delete children first.",
       });
     }
 
@@ -1895,7 +2009,10 @@ export const deleteDepartment = async (req: Request, res: Response) => {
 };
 
 // Restructure departments endpoint
-export const restructureDepartmentsEndpoint = async (req: Request, res: Response) => {
+export const restructureDepartmentsEndpoint = async (
+  req: Request,
+  res: Response,
+) => {
   try {
     console.log("🔄 Admin requested department restructure");
 
@@ -1903,23 +2020,26 @@ export const restructureDepartmentsEndpoint = async (req: Request, res: Response
 
     res.json({
       message: "Department structure has been successfully restructured",
-      success: true
+      success: true,
     });
   } catch (error) {
     console.error("Error restructuring departments:", error);
     res.status(500).json({
       error: "Failed to restructure departments",
-      details: error.message
+      details: error.message,
     });
   }
 };
 
 // Get hierarchical departments for dropdowns
-export const getHierarchicalDepartments = async (req: Request, res: Response) => {
+export const getHierarchicalDepartments = async (
+  req: Request,
+  res: Response,
+) => {
   try {
     const { type } = req.query;
 
-    console.log('🔍 Fetching hierarchical departments...');
+    console.log("🔍 Fetching hierarchical departments...");
 
     // Try to get departments, with comprehensive error handling
     let departments = [];
@@ -1943,30 +2063,37 @@ export const getHierarchicalDepartments = async (req: Request, res: Response) =>
                     model: Department,
                     as: "children",
                     required: false,
-                  }
-                ]
-              }
-            ]
-          }
+                  },
+                ],
+              },
+            ],
+          },
         ],
-        order: [['name', 'ASC']],
+        order: [["name", "ASC"]],
       });
 
       // Check if departments have level property
       hasLevel = departments.length > 0 && departments[0].level !== undefined;
-      console.log(`📊 Found ${departments.length} departments, has level: ${hasLevel}`);
-
+      console.log(
+        `📊 Found ${departments.length} departments, has level: ${hasLevel}`,
+      );
     } catch (error: any) {
-      console.warn('⚠️ Error fetching departments with includes, trying basic fetch:', error.message);
+      console.warn(
+        "⚠️ Error fetching departments with includes, trying basic fetch:",
+        error.message,
+      );
 
       // Basic fallback
       try {
         departments = await Department.findAll({
-          order: [['name', 'ASC']],
+          order: [["name", "ASC"]],
         });
         console.log(`📊 Basic fetch found ${departments.length} departments`);
       } catch (basicError: any) {
-        console.error('❌ Even basic department fetch failed:', basicError.message);
+        console.error(
+          "❌ Even basic department fetch failed:",
+          basicError.message,
+        );
         // Create a minimal structure if database has no departments
         return res.json({
           main_office: [
@@ -1974,8 +2101,8 @@ export const getHierarchicalDepartments = async (req: Request, res: Response) =>
               id: 1,
               name: "Main Office",
               level: 1,
-              children: []
-            }
+              children: [],
+            },
           ],
           branch_office: [],
           admin: [
@@ -1983,24 +2110,24 @@ export const getHierarchicalDepartments = async (req: Request, res: Response) =>
               id: 2,
               name: "Administration",
               level: 0,
-              children: []
-            }
-          ]
+              children: [],
+            },
+          ],
         });
       }
     }
 
     // If no departments exist, create a basic structure
     if (departments.length === 0) {
-      console.log('���� No departments found, creating default structure');
+      console.log("���� No departments found, creating default structure");
       return res.json({
         main_office: [
           {
             id: 1,
             name: "Main Office",
             level: 1,
-            children: []
-          }
+            children: [],
+          },
         ],
         branch_office: [],
         admin: [
@@ -2008,9 +2135,9 @@ export const getHierarchicalDepartments = async (req: Request, res: Response) =>
             id: 2,
             name: "Administration",
             level: 0,
-            children: []
-          }
-        ]
+            children: [],
+          },
+        ],
       });
     }
 
@@ -2023,25 +2150,29 @@ export const getHierarchicalDepartments = async (req: Request, res: Response) =>
 
       // Use level-based logic if available
       if (hasLevel) {
-        if (dept.level === 0 || dept.name.toLowerCase().includes('admin')) {
-          return 'admin';
+        if (dept.level === 0 || dept.name.toLowerCase().includes("admin")) {
+          return "admin";
         } else if (dept.level === 1) {
-          if (dept.name.toLowerCase().includes('branch')) {
-            return 'branch_office';
+          if (dept.name.toLowerCase().includes("branch")) {
+            return "branch_office";
           } else {
-            return 'main_office';
+            return "main_office";
           }
         }
       }
 
       // Name-based fallback logic
       const name = dept.name.toLowerCase();
-      if (name.includes('admin') || name.includes('head') || name.includes('director')) {
-        return 'admin';
-      } else if (name.includes('branch') || name.includes('sub')) {
-        return 'branch_office';
+      if (
+        name.includes("admin") ||
+        name.includes("head") ||
+        name.includes("director")
+      ) {
+        return "admin";
+      } else if (name.includes("branch") || name.includes("sub")) {
+        return "branch_office";
       } else {
-        return 'main_office';
+        return "main_office";
       }
     };
 
@@ -2049,10 +2180,10 @@ export const getHierarchicalDepartments = async (req: Request, res: Response) =>
     const grouped = {
       main_office: [],
       branch_office: [],
-      admin: []
+      admin: [],
     };
 
-    departments.forEach(dept => {
+    departments.forEach((dept) => {
       const deptType = determineDepartmentType(dept);
       if (grouped[deptType]) {
         grouped[deptType].push(dept);
@@ -2065,7 +2196,7 @@ export const getHierarchicalDepartments = async (req: Request, res: Response) =>
     console.log(`✅ Department grouping complete:`, {
       main_office: grouped.main_office.length,
       branch_office: grouped.branch_office.length,
-      admin: grouped.admin.length
+      admin: grouped.admin.length,
     });
 
     res.json(grouped);
@@ -2079,8 +2210,8 @@ export const getHierarchicalDepartments = async (req: Request, res: Response) =>
           id: 1,
           name: "Main Office",
           level: 1,
-          children: []
-        }
+          children: [],
+        },
       ],
       branch_office: [],
       admin: [
@@ -2088,23 +2219,26 @@ export const getHierarchicalDepartments = async (req: Request, res: Response) =>
           id: 2,
           name: "Administration",
           level: 0,
-          children: []
-        }
-      ]
+          children: [],
+        },
+      ],
     });
   }
 };
 
 // Get departments for file transmission validation
-export const getTransmissionEligibleDepartments = async (req: Request, res: Response) => {
+export const getTransmissionEligibleDepartments = async (
+  req: Request,
+  res: Response,
+) => {
   try {
     const { departmentId } = req.params;
 
     const currentDept = await Department.findByPk(departmentId, {
       include: [
         { model: Department, as: "parent" },
-        { model: Department, as: "children" }
-      ]
+        { model: Department, as: "children" },
+      ],
     });
 
     if (!currentDept) {
@@ -2128,18 +2262,21 @@ export const getTransmissionEligibleDepartments = async (req: Request, res: Resp
       const siblings = await Department.findAll({
         where: {
           parent_id: currentDept.parent_id,
-          id: { [Op.ne]: currentDept.id }
-        }
+          id: { [Op.ne]: currentDept.id },
+        },
       });
       eligibleDepartments.push(...siblings);
     } else if (currentDept.level === 1) {
       // Special rule for Level 1 departments: Main Office ↔ Branch Office
-      const otherOfficeType = currentDept.department_type === 'main_office' ? 'branch_office' : 'main_office';
+      const otherOfficeType =
+        currentDept.department_type === "main_office"
+          ? "branch_office"
+          : "main_office";
       const crossOfficeLevel1 = await Department.findAll({
         where: {
           level: 1,
-          department_type: otherOfficeType
-        }
+          department_type: otherOfficeType,
+        },
       });
       eligibleDepartments.push(...crossOfficeLevel1);
 
@@ -2148,8 +2285,8 @@ export const getTransmissionEligibleDepartments = async (req: Request, res: Resp
         where: {
           level: 1,
           department_type: currentDept.department_type,
-          id: { [Op.ne]: currentDept.id }
-        }
+          id: { [Op.ne]: currentDept.id },
+        },
       });
       eligibleDepartments.push(...sameOfficeLevel1);
     }
@@ -2179,7 +2316,7 @@ export const getActivityLogs = async (req: Request, res: Response) => {
     const userWhereConditions: any = {};
 
     // Exclude login and logout events since they have their own dedicated page
-    const excludedActions = ['login', 'logout'];
+    const excludedActions = ["login", "logout"];
 
     // Action filter
     if (action && action !== "all") {
@@ -2193,7 +2330,7 @@ export const getActivityLogs = async (req: Request, res: Response) => {
     } else {
       // No specific action filter, just exclude login/logout
       whereConditions.action = {
-        [Op.notIn]: excludedActions
+        [Op.notIn]: excludedActions,
       };
     }
 
@@ -2253,72 +2390,70 @@ export const getActivityLogs = async (req: Request, res: Response) => {
     // Note: All activities including login, logout, profile_change, password_change are now in FileActivity table
     // No need to query SecurityAudit separately
 
-    const fileActivitiesResult = await Promise.race([
+    const fileActivitiesResult = (await Promise.race([
       fileActivitiesPromise,
       new Promise(
         (_, reject) =>
           setTimeout(() => reject(new Error("Query timeout")), 25000), // Increased to 25 seconds
       ),
-    ]) as { count: number; rows: any[] };
+    ])) as { count: number; rows: any[] };
 
     const { count: totalCount, rows: activityRows } = fileActivitiesResult;
 
-    console.log(
-      `✅ Found ${totalCount} total activities`,
-    );
+    console.log(`✅ Found ${totalCount} total activities`);
 
     // Process all activities - using included file data to avoid N+1 queries
     const activityLogs = activityRows.map((activity: any) => {
-        let resource_name = null;
-        let resource_type = "file";
+      let resource_name = null;
+      let resource_type = "file";
 
-        // Use included file data instead of separate queries
-        if (activity.file_id && activity.file) {
-          resource_name = activity.file.name;
-          resource_type = "file";
-        } else if (activity.file_id) {
-          // File was deleted or not found
-          resource_name = `File ${activity.file_id.slice(0, 8)}...`;
-          resource_type = "file";
-        } else {
-          // Handle non-file activities
-          switch (activity.action) {
-            case "profile_change":
-              resource_name = "User Profile";
-              resource_type = null;
-              break;
-            case "password_change":
-              resource_name = "Password";
-              resource_type = null;
-              break;
-            case "login":
-            case "logout":
-              resource_name = null;
-              resource_type = null;
-              break;
-            default:
-              resource_name = null;
-              resource_type = "file";
-          }
+      // Use included file data instead of separate queries
+      if (activity.file_id && activity.file) {
+        resource_name = activity.file.name;
+        resource_type = "file";
+      } else if (activity.file_id) {
+        // File was deleted or not found
+        resource_name = `File ${activity.file_id.slice(0, 8)}...`;
+        resource_type = "file";
+      } else {
+        // Handle non-file activities
+        switch (activity.action) {
+          case "profile_change":
+            resource_name = "User Profile";
+            resource_type = null;
+            break;
+          case "password_change":
+            resource_name = "Password";
+            resource_type = null;
+            break;
+          case "login":
+          case "logout":
+            resource_name = null;
+            resource_type = null;
+            break;
+          default:
+            resource_name = null;
+            resource_type = "file";
         }
+      }
 
-        return {
-          id: activity.id,
-          user_name: activity.user?.name || "System",
-          user_email: activity.user?.email || "system@local",
-          action: activity.action,
-          resource_name,
-          resource_type,
-          ip_address: activity.ip_address || null,
-          user_agent: activity.user_agent || null,
-          details: activity.details || null,
-          created_at: activity.created_at ?
-            (activity.created_at instanceof Date ?
-              activity.created_at.toISOString() :
-              activity.created_at) :
-            new Date().toISOString(), // Fallback to current time instead of null
-        };
-      });
+      return {
+        id: activity.id,
+        user_name: activity.user?.name || "System",
+        user_email: activity.user?.email || "system@local",
+        action: activity.action,
+        resource_name,
+        resource_type,
+        ip_address: activity.ip_address || null,
+        user_agent: activity.user_agent || null,
+        details: activity.details || null,
+        created_at: activity.created_at
+          ? activity.created_at instanceof Date
+            ? activity.created_at.toISOString()
+            : activity.created_at
+          : new Date().toISOString(), // Fallback to current time instead of null
+      };
+    });
 
     // All activities are now in FileActivity table, no need to process security activities separately
     const logs = activityLogs;
@@ -2358,11 +2493,18 @@ export const getLoginHistory = async (req: Request, res: Response) => {
       to,
     } = req.query;
 
-    console.log("���� Query params:", { page, limit, email, eventType, from, to });
+    console.log("���� Query params:", {
+      page,
+      limit,
+      email,
+      eventType,
+      from,
+      to,
+    });
 
     const offset = (parseInt(page as string) - 1) * parseInt(limit as string);
     const whereConditions: any = {
-      event_type: ['successful_login', 'failed_login', 'logout']
+      event_type: ["successful_login", "failed_login", "logout"],
     };
 
     // Email filter
@@ -2390,12 +2532,14 @@ export const getLoginHistory = async (req: Request, res: Response) => {
 
     const { count, rows: loginEvents } = await SecurityAudit.findAndCountAll({
       where: whereConditions,
-      order: [['created_at', 'DESC']],
+      order: [["created_at", "DESC"]],
       limit: parseInt(limit as string),
       offset,
     });
 
-    console.log(`📊 Found ${count} login events, returning ${loginEvents.length} for this page`);
+    console.log(
+      `📊 Found ${count} login events, returning ${loginEvents.length} for this page`,
+    );
 
     // Debug: Log sample event if needed
     if (loginEvents.length > 0) {
@@ -2404,103 +2548,122 @@ export const getLoginHistory = async (req: Request, res: Response) => {
         hasDetails: !!loginEvents[0].details,
         hasUserAgent: !!loginEvents[0].user_agent,
         email: loginEvents[0].email,
-        event_type: loginEvents[0].event_type
+        event_type: loginEvents[0].event_type,
       });
     }
 
     // Process login events to extract browser information
-    const processedEvents = await Promise.all(loginEvents.map(async event => {
-      let browserInfo = {
-        browser: 'unknown',
-        browserVersion: 'unknown',
-        os: 'unknown',
-        osVersion: 'unknown',
-        deviceType: 'unknown',
-        deviceFingerprint: 'unknown'
-      };
+    const processedEvents = await Promise.all(
+      loginEvents.map(async (event) => {
+        let browserInfo = {
+          browser: "unknown",
+          browserVersion: "unknown",
+          os: "unknown",
+          osVersion: "unknown",
+          deviceType: "unknown",
+          deviceFingerprint: "unknown",
+        };
 
-      try {
-        if (event.details) {
-          // Try to parse as JSON first
-          try {
-            const parsed = JSON.parse(event.details);
-            if (parsed.browserInfo) {
-              browserInfo = {
-                browser: parsed.browserInfo.browser || 'unknown',
-                browserVersion: parsed.browserInfo.browserVersion || 'unknown',
-                os: parsed.browserInfo.os || 'unknown',
-                osVersion: parsed.browserInfo.osVersion || 'unknown',
-                deviceType: parsed.browserInfo.deviceType || 'unknown',
-                deviceFingerprint: parsed.deviceFingerprint || 'unknown'
-              };
-            }
-          } catch (jsonError) {
-            // Details is not JSON, it's a legacy text message
-            console.log(`Legacy login event detected: ${event.id}, details: ${event.details.substring(0, 50)}...`);
-
-            // For legacy events, try to parse user agent if available
-            if (event.user_agent && event.user_agent !== 'unknown') {
-              try {
-                const UAParser = require('ua-parser-js');
-                const parser = new UAParser(event.user_agent);
-                const result = parser.getResult();
-
+        try {
+          if (event.details) {
+            // Try to parse as JSON first
+            try {
+              const parsed = JSON.parse(event.details);
+              if (parsed.browserInfo) {
                 browserInfo = {
-                  browser: result.browser.name || 'unknown',
-                  browserVersion: result.browser.version || 'unknown',
-                  os: result.os.name || 'unknown',
-                  osVersion: result.os.version || 'unknown',
-                  deviceType: result.device.type || 'desktop',
-                  deviceFingerprint: 'legacy'
+                  browser: parsed.browserInfo.browser || "unknown",
+                  browserVersion:
+                    parsed.browserInfo.browserVersion || "unknown",
+                  os: parsed.browserInfo.os || "unknown",
+                  osVersion: parsed.browserInfo.osVersion || "unknown",
+                  deviceType: parsed.browserInfo.deviceType || "unknown",
+                  deviceFingerprint: parsed.deviceFingerprint || "unknown",
                 };
+              }
+            } catch (jsonError) {
+              // Details is not JSON, it's a legacy text message
+              console.log(
+                `Legacy login event detected: ${event.id}, details: ${event.details.substring(0, 50)}...`,
+              );
 
-                console.log(`✅ Parsed user agent for ${event.id}: ${browserInfo.browser} ${browserInfo.browserVersion} on ${browserInfo.os}`);
-              } catch (parseError) {
-                console.warn(`Failed to parse user agent for ${event.id}:`, parseError.message);
+              // For legacy events, try to parse user agent if available
+              if (event.user_agent && event.user_agent !== "unknown") {
+                try {
+                  const UAParser = require("ua-parser-js");
+                  const parser = new UAParser(event.user_agent);
+                  const result = parser.getResult();
+
+                  browserInfo = {
+                    browser: result.browser.name || "unknown",
+                    browserVersion: result.browser.version || "unknown",
+                    os: result.os.name || "unknown",
+                    osVersion: result.os.version || "unknown",
+                    deviceType: result.device.type || "desktop",
+                    deviceFingerprint: "legacy",
+                  };
+
+                  console.log(
+                    `✅ Parsed user agent for ${event.id}: ${browserInfo.browser} ${browserInfo.browserVersion} on ${browserInfo.os}`,
+                  );
+                } catch (parseError) {
+                  console.warn(
+                    `Failed to parse user agent for ${event.id}:`,
+                    parseError.message,
+                  );
+                }
               }
             }
-          }
-        } else if (event.user_agent && event.user_agent !== 'unknown') {
-          // No details but have user agent - parse it
-          try {
-            const UAParser = require('ua-parser-js');
-            const parser = new UAParser(event.user_agent);
-            const result = parser.getResult();
+          } else if (event.user_agent && event.user_agent !== "unknown") {
+            // No details but have user agent - parse it
+            try {
+              const UAParser = require("ua-parser-js");
+              const parser = new UAParser(event.user_agent);
+              const result = parser.getResult();
 
-            browserInfo = {
-              browser: result.browser.name || 'unknown',
-              browserVersion: result.browser.version || 'unknown',
-              os: result.os.name || 'unknown',
-              osVersion: result.os.version || 'unknown',
-              deviceType: result.device.type || 'desktop',
-              deviceFingerprint: 'legacy'
-            };
+              browserInfo = {
+                browser: result.browser.name || "unknown",
+                browserVersion: result.browser.version || "unknown",
+                os: result.os.name || "unknown",
+                osVersion: result.os.version || "unknown",
+                deviceType: result.device.type || "desktop",
+                deviceFingerprint: "legacy",
+              };
 
-            console.log(`✅ Parsed user agent for ${event.id}: ${browserInfo.browser} ${browserInfo.browserVersion} on ${browserInfo.os}`);
-          } catch (parseError) {
-            console.warn(`Failed to parse user agent for ${event.id}:`, parseError.message);
+              console.log(
+                `✅ Parsed user agent for ${event.id}: ${browserInfo.browser} ${browserInfo.browserVersion} on ${browserInfo.os}`,
+              );
+            } catch (parseError) {
+              console.warn(
+                `Failed to parse user agent for ${event.id}:`,
+                parseError.message,
+              );
+            }
           }
+        } catch (error) {
+          console.warn(
+            "Failed to parse browser info for event:",
+            event.id,
+            error.message,
+          );
         }
-      } catch (error) {
-        console.warn("Failed to parse browser info for event:", event.id, error.message);
-      }
 
-      return {
-        id: event.id,
-        user_id: event.user_id,
-        email: event.email,
-        event_type: event.event_type,
-        ip_address: event.ip_address || 'unknown',
-        user_agent: event.user_agent || 'unknown',
-        browser: `${browserInfo.browser} ${browserInfo.browserVersion}`,
-        os: `${browserInfo.os} ${browserInfo.osVersion}`,
-        device_type: browserInfo.deviceType,
-        device_fingerprint: browserInfo.deviceFingerprint,
-        severity: event.severity,
-        created_at: event.created_at,
-        raw_details: event.details // For debugging if needed
-      };
-    }));
+        return {
+          id: event.id,
+          user_id: event.user_id,
+          email: event.email,
+          event_type: event.event_type,
+          ip_address: event.ip_address || "unknown",
+          user_agent: event.user_agent || "unknown",
+          browser: `${browserInfo.browser} ${browserInfo.browserVersion}`,
+          os: `${browserInfo.os} ${browserInfo.osVersion}`,
+          device_type: browserInfo.deviceType,
+          device_fingerprint: browserInfo.deviceFingerprint,
+          severity: event.severity,
+          created_at: event.created_at,
+          raw_details: event.details, // For debugging if needed
+        };
+      }),
+    );
 
     res.json({
       loginHistory: processedEvents,
@@ -2532,7 +2695,9 @@ export const getUserLoginHistory = async (req: Request, res: Response) => {
       return res.status(400).json({ error: "Email parameter is required" });
     }
 
-    const { getLoginHistory } = await import("../services/loginTrackingService");
+    const { getLoginHistory } = await import(
+      "../services/loginTrackingService"
+    );
     const history = await getLoginHistory(email, parseInt(limit as string));
 
     res.json({
@@ -2841,7 +3006,10 @@ export const getSecurityAuditSummary = async (req: Request, res: Response) => {
 };
 
 // Enhanced security metrics with Redis integration
-export const getEnhancedSecurityMetrics = async (req: Request, res: Response) => {
+export const getEnhancedSecurityMetrics = async (
+  req: Request,
+  res: Response,
+) => {
   try {
     console.log("🔍 Fetching enhanced security metrics...");
 
@@ -2854,7 +3022,7 @@ export const getEnhancedSecurityMetrics = async (req: Request, res: Response) =>
         status: "locked",
         locked_until: {
           [Op.gt]: new Date(),
-        }
+        },
       },
       include: [
         {
@@ -2885,7 +3053,8 @@ export const getEnhancedSecurityMetrics = async (req: Request, res: Response) =>
         // Check if the date is valid
         if (!isNaN(lockUntil.getTime())) {
           timeRemainingMs = Math.max(0, lockUntil.getTime() - now.getTime());
-          timeRemainingMinutes = timeRemainingMs > 0 ? Math.ceil(timeRemainingMs / 60000) : 0;
+          timeRemainingMinutes =
+            timeRemainingMs > 0 ? Math.ceil(timeRemainingMs / 60000) : 0;
           // Check if lock has expired
           if (timeRemainingMs === 0 && lockUntil.getTime() < now.getTime()) {
             shouldAutoUnlock = true;
@@ -2909,7 +3078,11 @@ export const getEnhancedSecurityMetrics = async (req: Request, res: Response) =>
         time_remaining_minutes: timeRemainingMinutes,
         can_auto_unlock: timeRemainingMs <= 0 || shouldAutoUnlock,
         should_auto_unlock: shouldAutoUnlock,
-        lock_status: shouldAutoUnlock ? 'expired' : (timeRemainingMs > 0 ? 'active' : 'ready_to_unlock'),
+        lock_status: shouldAutoUnlock
+          ? "expired"
+          : timeRemainingMs > 0
+            ? "active"
+            : "ready_to_unlock",
       };
     });
 
@@ -2927,7 +3100,7 @@ export const getEnhancedSecurityMetrics = async (req: Request, res: Response) =>
         created_at: {
           [Op.gte]: startOfDay,
           [Op.lte]: endOfDay,
-        }
+        },
       },
       include: [
         {
@@ -2935,7 +3108,7 @@ export const getEnhancedSecurityMetrics = async (req: Request, res: Response) =>
           as: "user",
           attributes: ["id", "name", "email"],
           required: false,
-        }
+        },
       ],
       order: [["created_at", "DESC"]],
       limit: 20,
@@ -2953,13 +3126,13 @@ export const getEnhancedSecurityMetrics = async (req: Request, res: Response) =>
             "account_unlocked",
             "password_changed",
             "admin_action",
-            "failed_login" // Include failed logins as security alerts
-          ]
+            "failed_login", // Include failed logins as security alerts
+          ],
         },
         created_at: {
           [Op.gte]: startOfDay,
           [Op.lte]: endOfDay,
-        }
+        },
       },
       include: [
         {
@@ -2967,7 +3140,7 @@ export const getEnhancedSecurityMetrics = async (req: Request, res: Response) =>
           as: "user",
           attributes: ["id", "name", "email"],
           required: false,
-        }
+        },
       ],
       order: [["created_at", "DESC"]],
       limit: 20,
@@ -2976,13 +3149,14 @@ export const getEnhancedSecurityMetrics = async (req: Request, res: Response) =>
     // Process failed attempts for display
     const processedFailedAttempts = failedAttempts.map((attempt: any) => {
       // Get email from user relationship or activity details
-      const email = attempt.user?.email || attempt.details?.split(' ')[0] || "Unknown";
+      const email =
+        attempt.user?.email || attempt.details?.split(" ")[0] || "Unknown";
 
       // Ensure timestamp is properly formatted as ISO string
       let timestamp = attempt.created_at;
-      if (timestamp && typeof timestamp === 'object' && timestamp.toISOString) {
+      if (timestamp && typeof timestamp === "object" && timestamp.toISOString) {
         timestamp = timestamp.toISOString();
-      } else if (timestamp && typeof timestamp === 'string') {
+      } else if (timestamp && typeof timestamp === "string") {
         // Validate the timestamp string
         const testDate = new Date(timestamp);
         if (isNaN(testDate.getTime())) {
@@ -3006,9 +3180,9 @@ export const getEnhancedSecurityMetrics = async (req: Request, res: Response) =>
     const processedSecurityAlerts = securityAlerts.map((alert: any) => {
       // Ensure timestamp is properly formatted as ISO string
       let timestamp = alert.created_at;
-      if (timestamp && typeof timestamp === 'object' && timestamp.toISOString) {
+      if (timestamp && typeof timestamp === "object" && timestamp.toISOString) {
         timestamp = timestamp.toISOString();
-      } else if (timestamp && typeof timestamp === 'string') {
+      } else if (timestamp && typeof timestamp === "string") {
         // Validate the timestamp string
         const testDate = new Date(timestamp);
         if (isNaN(testDate.getTime())) {
@@ -3019,19 +3193,25 @@ export const getEnhancedSecurityMetrics = async (req: Request, res: Response) =>
       }
 
       // Get email from user relationship or activity details
-      const email = alert.user?.email || alert.details?.split(' ')[0] || "System";
+      const email =
+        alert.user?.email || alert.details?.split(" ")[0] || "System";
 
       // Map action to event_type and determine severity
       const event_type = alert.action;
-      const severity = alert.action === 'failed_login' ? 'medium' :
-                      alert.action === 'account_locked' ? 'high' :
-                      alert.action === 'multiple_failed_logins' ? 'critical' : 'medium';
+      const severity =
+        alert.action === "failed_login"
+          ? "medium"
+          : alert.action === "account_locked"
+            ? "high"
+            : alert.action === "multiple_failed_logins"
+              ? "critical"
+              : "medium";
 
       return {
         id: alert.id,
         event_type: event_type,
         email: email,
-        details: alert.details || `${event_type.replace('_', ' ')} event`,
+        details: alert.details || `${event_type.replace("_", " ")} event`,
         severity: severity,
         ip_address: alert.ip_address || "Unknown",
         timestamp: timestamp,
@@ -3057,12 +3237,12 @@ export const getEnhancedSecurityMetrics = async (req: Request, res: Response) =>
 
     // Debug: Log the first processed failed attempt from enhanced metrics
     if (processedFailedAttempts.length > 0) {
-      console.log('🔍 Enhanced metrics - First failed attempt for debugging:', {
+      console.log("🔍 Enhanced metrics - First failed attempt for debugging:", {
         id: processedFailedAttempts[0].id,
         email: processedFailedAttempts[0].email,
         timestamp: processedFailedAttempts[0].timestamp,
         timestamp_type: typeof processedFailedAttempts[0].timestamp,
-        raw_created_at: failedAttempts[0]?.created_at
+        raw_created_at: failedAttempts[0]?.created_at,
       });
     }
 
@@ -3101,7 +3281,7 @@ export const getFailedAttemptsToday = async (req: Request, res: Response) => {
         created_at: {
           [Op.gte]: startOfDay,
           [Op.lte]: endOfDay,
-        }
+        },
       },
       order: [["created_at", "DESC"]],
       limit: 100,
@@ -3138,13 +3318,14 @@ export const getFailedAttemptsToday = async (req: Request, res: Response) => {
     });
 
     // Convert map back to array and sort by attempts count
-    const finalAttempts = Array.from(attemptMap.values())
-      .sort((a, b) => b.attempts_count - a.attempts_count);
+    const finalAttempts = Array.from(attemptMap.values()).sort(
+      (a, b) => b.attempts_count - a.attempts_count,
+    );
 
     res.json({
       failed_attempts: finalAttempts,
       total_count: failedAttempts.length,
-      date: targetDate.toISOString().split('T')[0],
+      date: targetDate.toISOString().split("T")[0],
     });
   } catch (error) {
     console.error("❌ Error fetching failed attempts:", error);
@@ -3164,7 +3345,7 @@ export const getSecurityAlerts = async (req: Request, res: Response) => {
 
     // Parse the date or use today
     let targetDate: Date;
-    if (date && typeof date === 'string') {
+    if (date && typeof date === "string") {
       targetDate = new Date(date);
     } else {
       targetDate = new Date();
@@ -3187,13 +3368,13 @@ export const getSecurityAlerts = async (req: Request, res: Response) => {
             "account_unlocked",
             "password_changed",
             "admin_action",
-            "failed_login" // Include failed logins as security alerts
-          ]
+            "failed_login", // Include failed logins as security alerts
+          ],
         },
         created_at: {
           [Op.gte]: startOfDay,
           [Op.lte]: endOfDay,
-        }
+        },
       },
       include: [
         {
@@ -3201,7 +3382,7 @@ export const getSecurityAlerts = async (req: Request, res: Response) => {
           as: "user",
           attributes: ["id", "name", "email"],
           required: false,
-        }
+        },
       ],
       order: [["created_at", "DESC"]],
       limit: 50,
@@ -3211,9 +3392,9 @@ export const getSecurityAlerts = async (req: Request, res: Response) => {
     const processedSecurityAlerts = securityAlerts.map((alert: any) => {
       // Ensure timestamp is properly formatted as ISO string
       let timestamp = alert.created_at;
-      if (timestamp && typeof timestamp === 'object' && timestamp.toISOString) {
+      if (timestamp && typeof timestamp === "object" && timestamp.toISOString) {
         timestamp = timestamp.toISOString();
-      } else if (timestamp && typeof timestamp === 'string') {
+      } else if (timestamp && typeof timestamp === "string") {
         // Validate the timestamp string
         const testDate = new Date(timestamp);
         if (isNaN(testDate.getTime())) {
@@ -3224,31 +3405,39 @@ export const getSecurityAlerts = async (req: Request, res: Response) => {
       }
 
       // Get email from user relationship or activity details
-      const email = alert.user?.email || alert.details?.split(' ')[0] || "System";
+      const email =
+        alert.user?.email || alert.details?.split(" ")[0] || "System";
 
       // Map action to event_type and determine severity
       const event_type = alert.action;
-      const severity = alert.action === 'failed_login' ? 'medium' :
-                      alert.action === 'account_locked' ? 'high' :
-                      alert.action === 'multiple_failed_logins' ? 'critical' : 'medium';
+      const severity =
+        alert.action === "failed_login"
+          ? "medium"
+          : alert.action === "account_locked"
+            ? "high"
+            : alert.action === "multiple_failed_logins"
+              ? "critical"
+              : "medium";
 
       return {
         id: alert.id,
         event_type: event_type,
         email: email,
-        details: alert.details || `${event_type.replace('_', ' ')} event`,
+        details: alert.details || `${event_type.replace("_", " ")} event`,
         severity: severity,
         ip_address: alert.ip_address || "Unknown",
         timestamp: timestamp,
       };
     });
 
-    console.log(`✅ Found ${processedSecurityAlerts.length} security alerts for ${date || 'today'}`);
+    console.log(
+      `✅ Found ${processedSecurityAlerts.length} security alerts for ${date || "today"}`,
+    );
 
     res.json({
       security_alerts: processedSecurityAlerts,
       total_count: processedSecurityAlerts.length,
-      date: targetDate.toISOString().split('T')[0],
+      date: targetDate.toISOString().split("T")[0],
     });
   } catch (error) {
     console.error("❌ Error fetching security alerts:", error);
@@ -3279,13 +3468,13 @@ export const getSecurityAlertsToday = async (req: Request, res: Response) => {
             "ip_blocked",
             "account_unlocked",
             "password_changed",
-            "admin_action"
-          ]
+            "admin_action",
+          ],
         },
         created_at: {
           [Op.gte]: startOfDay,
           [Op.lte]: endOfDay,
-        }
+        },
       },
       order: [["created_at", "DESC"]],
       limit: 100,
@@ -3304,7 +3493,7 @@ export const getSecurityAlertsToday = async (req: Request, res: Response) => {
     res.json({
       security_alerts: processedAlerts,
       total_count: securityAlerts.length,
-      date: targetDate.toISOString().split('T')[0],
+      date: targetDate.toISOString().split("T")[0],
     });
   } catch (error) {
     console.error("❌ Error fetching security alerts:", error);
@@ -3322,7 +3511,9 @@ export const adminUnlockAccount = async (req: Request, res: Response) => {
     const { userId } = req.params;
     const adminUser = (req as any).user;
 
-    console.log(`���� Admin ${adminUser.name} unlocking account for user ${userId}`);
+    console.log(
+      `���� Admin ${adminUser.name} unlocking account for user ${userId}`,
+    );
 
     const user = await User.findByPk(userId);
     if (!user) {
@@ -3353,7 +3544,7 @@ export const adminUnlockAccount = async (req: Request, res: Response) => {
         id: user.id,
         name: user.name,
         email: user.email,
-      }
+      },
     });
   } catch (error) {
     console.error("��� Error unlocking account:", error);
@@ -3415,8 +3606,16 @@ export const unlockUserAccount = async (req: Request, res: Response) => {
 // Get failed login attempts for a specific date
 export const getFailedAttempts = async (req: Request, res: Response) => {
   try {
-    const { date, ip, country, from, to } = req.query as { date?: string; ip?: string; country?: string; from?: string; to?: string };
-    console.log(`🔍 Fetching failed attempts for date: ${date}, from: ${from || 'none'}, to: ${to || 'none'}, ip: ${ip || 'any'}, country: ${country || 'any'}`);
+    const { date, ip, country, from, to } = req.query as {
+      date?: string;
+      ip?: string;
+      country?: string;
+      from?: string;
+      to?: string;
+    };
+    console.log(
+      `🔍 Fetching failed attempts for date: ${date}, from: ${from || "none"}, to: ${to || "none"}, ip: ${ip || "any"}, country: ${country || "any"}`,
+    );
 
     // Determine time window
     let startOfDay: Date;
@@ -3434,50 +3633,65 @@ export const getFailedAttempts = async (req: Request, res: Response) => {
 
     // Query SecurityAudit to leverage JSONB location
     const where: any = {
-      event_type: 'failed_login',
+      event_type: "failed_login",
       created_at: {
         [Op.gte]: startOfDay,
         [Op.lte]: endOfDay,
-      }
+      },
     };
     if (ip) where.ip_address = ip;
 
     // Build query
     const attempts = await SecurityAudit.findAll({
       where,
-      order: [['created_at', 'DESC']],
+      order: [["created_at", "DESC"]],
       limit: 100,
-      attributes: ['id','email','ip_address','user_agent','created_at','details','location']
+      attributes: [
+        "id",
+        "email",
+        "ip_address",
+        "user_agent",
+        "created_at",
+        "details",
+        "location",
+      ],
     });
 
     // Post-filter by country if provided (handles both string and JSONB details)
     const filtered = (attempts as any[]).filter((a) => {
       if (!country) return true;
       const loc = a.location || {};
-      const c = (loc.country || loc.country_code || '').toString().toUpperCase();
+      const c = (loc.country || loc.country_code || "")
+        .toString()
+        .toUpperCase();
       return c === country.toUpperCase();
     });
 
     const processedFailedAttempts = filtered.map((attempt: any) => {
-      const email = attempt.email || 'Unknown';
+      const email = attempt.email || "Unknown";
       let timestamp: any = attempt.created_at;
-      if (timestamp && typeof timestamp === 'object' && timestamp.toISOString) {
+      if (timestamp && typeof timestamp === "object" && timestamp.toISOString) {
         timestamp = timestamp.toISOString();
-      } else if (timestamp && typeof timestamp === 'string') {
+      } else if (timestamp && typeof timestamp === "string") {
         const testDate = new Date(timestamp);
         if (isNaN(testDate.getTime())) timestamp = new Date().toISOString();
       } else {
         timestamp = new Date().toISOString();
       }
 
-      let failureReason = 'Failed login attempt';
+      let failureReason = "Failed login attempt";
       try {
-        if (attempt.details && typeof attempt.details === 'object' && attempt.details.originalDetails) {
+        if (
+          attempt.details &&
+          typeof attempt.details === "object" &&
+          attempt.details.originalDetails
+        ) {
           failureReason = attempt.details.originalDetails;
-        } else if (typeof attempt.details === 'string') {
+        } else if (typeof attempt.details === "string") {
           try {
             const parsed = JSON.parse(attempt.details);
-            if (parsed && parsed.originalDetails) failureReason = parsed.originalDetails;
+            if (parsed && parsed.originalDetails)
+              failureReason = parsed.originalDetails;
           } catch {
             failureReason = attempt.details;
           }
@@ -3487,8 +3701,8 @@ export const getFailedAttempts = async (req: Request, res: Response) => {
       return {
         id: attempt.id,
         email,
-        ip_address: attempt.ip_address || 'Unknown',
-        user_agent: attempt.user_agent || 'Unknown',
+        ip_address: attempt.ip_address || "Unknown",
+        user_agent: attempt.user_agent || "Unknown",
         timestamp,
         attempts_count: 1,
         details: failureReason,
@@ -3499,12 +3713,12 @@ export const getFailedAttempts = async (req: Request, res: Response) => {
     res.json({
       failed_attempts: processedFailedAttempts,
       total_count: processedFailedAttempts.length,
-      date: targetDate.toISOString().split('T')[0],
-      filters: { ip: ip || null, country: country || null }
+      date: targetDate.toISOString().split("T")[0],
+      filters: { ip: ip || null, country: country || null },
     });
   } catch (error) {
-    console.error('❌ Error fetching failed attempts:', error);
-    res.status(500).json({ error: 'Failed to fetch failed attempts' });
+    console.error("❌ Error fetching failed attempts:", error);
+    res.status(500).json({ error: "Failed to fetch failed attempts" });
   }
 };
 
@@ -3542,9 +3756,15 @@ export const getLockedAccounts = async (req: Request, res: Response) => {
         const lockedUntilDate = new Date(user.locked_until);
         // Check if the date is valid
         if (!isNaN(lockedUntilDate.getTime())) {
-          lockTimeRemaining = Math.max(0, lockedUntilDate.getTime() - Date.now());
+          lockTimeRemaining = Math.max(
+            0,
+            lockedUntilDate.getTime() - Date.now(),
+          );
           // Check if lock has expired
-          if (lockTimeRemaining === 0 && lockedUntilDate.getTime() < Date.now()) {
+          if (
+            lockTimeRemaining === 0 &&
+            lockedUntilDate.getTime() < Date.now()
+          ) {
             shouldAutoUnlock = true;
           }
         }
@@ -3554,7 +3774,8 @@ export const getLockedAccounts = async (req: Request, res: Response) => {
         shouldAutoUnlock = true;
       }
 
-      const timeRemainingMinutes = lockTimeRemaining > 0 ? Math.ceil(lockTimeRemaining / 60000) : 0;
+      const timeRemainingMinutes =
+        lockTimeRemaining > 0 ? Math.ceil(lockTimeRemaining / 60000) : 0;
 
       return {
         id: user.id,
@@ -3569,7 +3790,11 @@ export const getLockedAccounts = async (req: Request, res: Response) => {
         time_remaining_minutes: timeRemainingMinutes,
         can_auto_unlock: lockTimeRemaining <= 0 || shouldAutoUnlock,
         should_auto_unlock: shouldAutoUnlock,
-        lock_status: shouldAutoUnlock ? 'expired' : (lockTimeRemaining > 0 ? 'active' : 'ready_to_unlock'),
+        lock_status: shouldAutoUnlock
+          ? "expired"
+          : lockTimeRemaining > 0
+            ? "active"
+            : "ready_to_unlock",
       };
     });
 
@@ -3663,7 +3888,9 @@ export const getActivitySummary = async (req: Request, res: Response) => {
       FileActivity.count({ where: { action: "shared" } }),
       FileActivity.count({ where: { action: "downloaded" } }),
       SecurityAudit.count({
-        where: { event_type: { [Op.in]: ["successful_login", "failed_login"] } }
+        where: {
+          event_type: { [Op.in]: ["successful_login", "failed_login"] },
+        },
       }),
       SecurityAudit.count({
         where: {
@@ -4257,7 +4484,7 @@ export const toggleMaintenanceMode = async (req: Request, res: Response) => {
     clearMaintenanceCache();
 
     // Force a fresh database read on the next request by waiting a tick
-    await new Promise(resolve => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
 
     // If enabling maintenance mode, broadcast to all connected users and force logout non-admins
     if (enable) {
@@ -4265,13 +4492,17 @@ export const toggleMaintenanceMode = async (req: Request, res: Response) => {
         const io = socketService.getIO();
         if (io) {
           // Broadcast maintenance mode activation to all connected users
-          io.emit('maintenance_mode_enabled', {
-            message: message || "System is currently under maintenance. Please check back later.",
+          io.emit("maintenance_mode_enabled", {
+            message:
+              message ||
+              "System is currently under maintenance. Please check back later.",
             timestamp: new Date().toISOString(),
-            forceLogout: true
+            forceLogout: true,
           });
 
-          console.log("🔔 Broadcasted maintenance mode activation to all connected users");
+          console.log(
+            "🔔 Broadcasted maintenance mode activation to all connected users",
+          );
         }
 
         // Get all active user sessions and mark non-admin users for forced logout
@@ -4280,40 +4511,50 @@ export const toggleMaintenanceMode = async (req: Request, res: Response) => {
           const nonAdminUsers = await User.findAll({
             where: {
               id: connectedUsers,
-              role: { [Op.ne]: 'admin' },
-              status: 'active'
-            }
+              role: { [Op.ne]: "admin" },
+              status: "active",
+            },
           });
 
-          console.log(`🚪 Forcing logout for ${nonAdminUsers.length} non-admin users during maintenance activation`);
+          console.log(
+            `🚪 Forcing logout for ${nonAdminUsers.length} non-admin users during maintenance activation`,
+          );
 
           // Broadcast specific logout message to non-admin users
           for (const user of nonAdminUsers) {
             if (socketService.isUserConnected(user.id)) {
-              io?.to(`user:${user.id}`).emit('force_logout', {
-                reason: 'maintenance_mode',
-                message: 'System is under maintenance. Admin access only.',
-                timestamp: new Date().toISOString()
+              io?.to(`user:${user.id}`).emit("force_logout", {
+                reason: "maintenance_mode",
+                message: "System is under maintenance. Admin access only.",
+                timestamp: new Date().toISOString(),
               });
             }
           }
         }
       } catch (socketError) {
-        console.warn("⚠️ Failed to broadcast maintenance mode to connected users:", socketError);
+        console.warn(
+          "⚠️ Failed to broadcast maintenance mode to connected users:",
+          socketError,
+        );
       }
     } else {
       // When disabling maintenance mode, notify users that system is back online
       try {
         const io = socketService.getIO();
         if (io) {
-          io.emit('maintenance_mode_disabled', {
+          io.emit("maintenance_mode_disabled", {
             message: "System maintenance completed. Welcome back!",
-            timestamp: new Date().toISOString()
+            timestamp: new Date().toISOString(),
           });
-          console.log("🔔 Broadcasted maintenance mode deactivation to all connected users");
+          console.log(
+            "🔔 Broadcasted maintenance mode deactivation to all connected users",
+          );
         }
       } catch (socketError) {
-        console.warn("⚠️ Failed to broadcast maintenance mode deactivation:", socketError);
+        console.warn(
+          "⚠️ Failed to broadcast maintenance mode deactivation:",
+          socketError,
+        );
       }
     }
 
@@ -4380,30 +4621,31 @@ export const getUserActivities = async (req: Request, res: Response) => {
       });
     }
 
-    const { count: totalCount, rows: activities } = await UserActivity.findAndCountAll({
-      attributes: [
-        "id",
-        "action",
-        "target_user_id",
-        "performed_by",
-        "details",
-        "changes",
-        "ip_address",
-        "user_agent",
-        "created_at", // Explicitly include created_at
-      ],
-      include: [
-        {
-          model: User,
-          as: "targetUser",
-          attributes: ["name", "email"],
-          required: false, // LEFT JOIN to include activities with deleted users
-        },
-      ],
-      order: [["created_at", "DESC"]],
-      limit: limitNum,
-      offset: offset,
-    });
+    const { count: totalCount, rows: activities } =
+      await UserActivity.findAndCountAll({
+        attributes: [
+          "id",
+          "action",
+          "target_user_id",
+          "performed_by",
+          "details",
+          "changes",
+          "ip_address",
+          "user_agent",
+          "created_at", // Explicitly include created_at
+        ],
+        include: [
+          {
+            model: User,
+            as: "targetUser",
+            attributes: ["name", "email"],
+            required: false, // LEFT JOIN to include activities with deleted users
+          },
+        ],
+        order: [["created_at", "DESC"]],
+        limit: limitNum,
+        offset: offset,
+      });
 
     const formattedActivities = activities.map((activity: any) => ({
       id: activity.id,
@@ -4782,17 +5024,22 @@ export const getStorageAnalytics = async (req: Request, res: Response) => {
 };
 
 // Reset all security data for deployment
-export const resetSecurityForDeployment = async (req: Request, res: Response) => {
+export const resetSecurityForDeployment = async (
+  req: Request,
+  res: Response,
+) => {
   try {
     const adminUser = (req as any).user;
-    console.log(`🔄 Admin ${adminUser.name} is resetting all security data for deployment`);
+    console.log(
+      `🔄 Admin ${adminUser.name} is resetting all security data for deployment`,
+    );
 
     const resetResults = {
       securityAuditLogs: 0,
       resetUsers: 0,
       securityActivities: 0,
       securityNotifications: 0,
-      errors: []
+      errors: [],
     };
 
     // 1. Clear all security audit logs
@@ -4801,7 +5048,7 @@ export const resetSecurityForDeployment = async (req: Request, res: Response) =>
       resetResults.securityAuditLogs = auditDeleteResult;
       console.log(`✅ Cleared ${auditDeleteResult} security audit logs`);
     } catch (error) {
-      console.error('Error clearing security audit logs:', error);
+      console.error("Error clearing security audit logs:", error);
       resetResults.errors.push(`Security audit logs: ${error.message}`);
     }
 
@@ -4813,21 +5060,21 @@ export const resetSecurityForDeployment = async (req: Request, res: Response) =>
           last_failed_login: null,
           locked_at: null,
           locked_until: null,
-          unlock_token: null
+          unlock_token: null,
         },
         {
           where: {
             [Op.or]: [
               { failed_login_attempts: { [Op.gt]: 0 } },
-              { locked_at: { [Op.ne]: null } }
-            ]
-          }
-        }
+              { locked_at: { [Op.ne]: null } },
+            ],
+          },
+        },
       );
       resetResults.resetUsers = updatedCount;
       console.log(`✅ Reset security status for ${updatedCount} users`);
     } catch (error) {
-      console.error('Error resetting user security status:', error);
+      console.error("Error resetting user security status:", error);
       resetResults.errors.push(`User security reset: ${error.message}`);
     }
 
@@ -4836,14 +5083,22 @@ export const resetSecurityForDeployment = async (req: Request, res: Response) =>
       const securityActivityDeleteResult = await FileActivity.destroy({
         where: {
           action: {
-            [Op.in]: ['login', 'logout', 'password_change', 'account_locked', 'security_event']
-          }
-        }
+            [Op.in]: [
+              "login",
+              "logout",
+              "password_change",
+              "account_locked",
+              "security_event",
+            ],
+          },
+        },
       });
       resetResults.securityActivities = securityActivityDeleteResult;
-      console.log(`✅ Cleared ${securityActivityDeleteResult} security-related activities`);
+      console.log(
+        `✅ Cleared ${securityActivityDeleteResult} security-related activities`,
+      );
     } catch (error) {
-      console.error('Error clearing security activities:', error);
+      console.error("Error clearing security activities:", error);
       resetResults.errors.push(`Security activities: ${error.message}`);
     }
 
@@ -4852,31 +5107,33 @@ export const resetSecurityForDeployment = async (req: Request, res: Response) =>
       const securityNotificationDeleteResult = await Notification.destroy({
         where: {
           [Op.or]: [
-            { type: 'security' },
-            { title: { [Op.like]: '%security%' } },
-            { title: { [Op.like]: '%login%' } },
-            { title: { [Op.like]: '%lock%' } }
-          ]
-        }
+            { type: "security" },
+            { title: { [Op.like]: "%security%" } },
+            { title: { [Op.like]: "%login%" } },
+            { title: { [Op.like]: "%lock%" } },
+          ],
+        },
       });
       resetResults.securityNotifications = securityNotificationDeleteResult;
-      console.log(`✅ Cleared ${securityNotificationDeleteResult} security notifications`);
+      console.log(
+        `✅ Cleared ${securityNotificationDeleteResult} security notifications`,
+      );
     } catch (error) {
-      console.error('Error clearing security notifications:', error);
+      console.error("Error clearing security notifications:", error);
       resetResults.errors.push(`Security notifications: ${error.message}`);
     }
 
     // 5. Reset maintenance mode
     try {
       await SystemSettings.upsert({
-        key: 'maintenance_mode',
-        value: 'false',
-        category: 'security',
-        description: 'System maintenance mode status'
+        key: "maintenance_mode",
+        value: "false",
+        category: "security",
+        description: "System maintenance mode status",
       });
-      console.log('✅ Reset maintenance mode to false');
+      console.log("✅ Reset maintenance mode to false");
     } catch (error) {
-      console.error('Error resetting maintenance mode:', error);
+      console.error("Error resetting maintenance mode:", error);
       resetResults.errors.push(`Maintenance mode reset: ${error.message}`);
     }
 
@@ -4890,16 +5147,16 @@ export const resetSecurityForDeployment = async (req: Request, res: Response) =>
         reset_by: adminUser.name,
         admin_email: adminUser.email,
         action: "deployment_security_reset",
-        results: resetResults
+        results: resetResults,
       },
-      req
+      req,
     );
 
-    console.log('✅ Security data reset completed for deployment');
+    console.log("✅ Security data reset completed for deployment");
 
     res.json({
       success: true,
-      message: 'Security data has been reset successfully for deployment',
+      message: "Security data has been reset successfully for deployment",
       results: resetResults,
       summary: {
         clearedAuditLogs: resetResults.securityAuditLogs,
@@ -4907,23 +5164,22 @@ export const resetSecurityForDeployment = async (req: Request, res: Response) =>
         clearedActivities: resetResults.securityActivities,
         clearedNotifications: resetResults.securityNotifications,
         hasErrors: resetResults.errors.length > 0,
-        errors: resetResults.errors
-      }
+        errors: resetResults.errors,
+      },
     });
-
   } catch (error) {
-    console.error('��� Error resetting security data:', error);
+    console.error("��� Error resetting security data:", error);
     res.status(500).json({
       success: false,
-      error: 'Failed to reset security data',
-      details: error.message
+      error: "Failed to reset security data",
+      details: error.message,
     });
   }
 };
 
 // Import additional dependencies for network diagnostics
 import { getUserAgent } from "../utils/activityLogger";
-import * as geoip from 'geoip-lite';
+import * as geoip from "geoip-lite";
 
 /**
  * Network Diagnostics Endpoint
@@ -4933,23 +5189,25 @@ export const getNetworkDiagnostics = async (req: Request, res: Response) => {
   try {
     // Helper function to check private IP ranges
     const isPrivateIP = (ip: string): boolean => {
-      if (!ip || ip === 'unknown') return false;
-      return /^(10\.|192\.168|172\.(1[6-9]|2[0-9]|3[0-1]))/.test(ip) ||
-             ip === '127.0.0.1' ||
-             ip === '::1' ||
-             ip.includes('::ffff:127.0.0.1') ||
-             ip.includes('::ffff:192.168') ||
-             ip.includes('::ffff:10.');
+      if (!ip || ip === "unknown") return false;
+      return (
+        /^(10\.|192\.168|172\.(1[6-9]|2[0-9]|3[0-1]))/.test(ip) ||
+        ip === "127.0.0.1" ||
+        ip === "::1" ||
+        ip.includes("::ffff:127.0.0.1") ||
+        ip.includes("::ffff:192.168") ||
+        ip.includes("::ffff:10.")
+      );
     };
 
     // Get all possible IP detection methods
     const ipDiagnostics = {
       headers: {
-        'x-forwarded-for': req.headers['x-forwarded-for'] || null,
-        'x-real-ip': req.headers['x-real-ip'] || null,
-        'cf-connecting-ip': req.headers['cf-connecting-ip'] || null,
-        'x-client-ip': req.headers['x-client-ip'] || null,
-        'forwarded': req.headers['forwarded'] || null,
+        "x-forwarded-for": req.headers["x-forwarded-for"] || null,
+        "x-real-ip": req.headers["x-real-ip"] || null,
+        "cf-connecting-ip": req.headers["cf-connecting-ip"] || null,
+        "x-client-ip": req.headers["x-client-ip"] || null,
+        forwarded: req.headers["forwarded"] || null,
       },
       connection: {
         req_ip: req.ip || null,
@@ -4959,8 +5217,10 @@ export const getNetworkDiagnostics = async (req: Request, res: Response) => {
       detected: {
         client_ip: getClientIP(req),
         is_private: isPrivateIP(getClientIP(req)),
-        is_localhost: ['127.0.0.1', '::1', 'localhost'].includes(getClientIP(req)),
-      }
+        is_localhost: ["127.0.0.1", "::1", "localhost"].includes(
+          getClientIP(req),
+        ),
+      },
     };
 
     // Get geolocation data
@@ -4969,51 +5229,58 @@ export const getNetworkDiagnostics = async (req: Request, res: Response) => {
 
     // Get user agent parsing
     const userAgent = getUserAgent(req);
-    let uaResult = { browser: { name: 'Unknown', version: '' }, os: { name: 'Unknown', version: '' }, device: { type: 'desktop' } };
+    let uaResult = {
+      browser: { name: "Unknown", version: "" },
+      os: { name: "Unknown", version: "" },
+      device: { type: "desktop" },
+    };
 
     try {
-      const { UAParser } = await import('ua-parser-js');
+      const { UAParser } = await import("ua-parser-js");
       const parser = new UAParser(userAgent);
       uaResult = parser.getResult();
     } catch (error) {
-      console.warn('Failed to parse user agent:', error);
+      console.warn("Failed to parse user agent:", error);
     }
 
     // Check if behind common proxy services
     const proxyDetection = {
-      cloudflare: !!req.headers['cf-connecting-ip'],
-      aws_load_balancer: !!req.headers['x-forwarded-for'] &&
-                         typeof req.headers['x-forwarded-for'] === 'string' &&
-                         req.headers['x-forwarded-for'].includes('amazonaws'),
-      google_cloud: !!req.headers['x-forwarded-for'] &&
-                    typeof req.headers['x-forwarded-for'] === 'string' &&
-                    req.headers['x-forwarded-for'].includes('googleapi'),
-      render_platform: !!req.headers['x-forwarded-for'] && !!process.env.RENDER,
-      generic_proxy: !!req.headers['x-forwarded-for'],
+      cloudflare: !!req.headers["cf-connecting-ip"],
+      aws_load_balancer:
+        !!req.headers["x-forwarded-for"] &&
+        typeof req.headers["x-forwarded-for"] === "string" &&
+        req.headers["x-forwarded-for"].includes("amazonaws"),
+      google_cloud:
+        !!req.headers["x-forwarded-for"] &&
+        typeof req.headers["x-forwarded-for"] === "string" &&
+        req.headers["x-forwarded-for"].includes("googleapi"),
+      render_platform: !!req.headers["x-forwarded-for"] && !!process.env.RENDER,
+      generic_proxy: !!req.headers["x-forwarded-for"],
     };
 
     // Helper to get expected country from timezone
     const getExpectedCountryFromTimezone = (): string => {
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      const timezoneMap: {[key: string]: string} = {
-        'America/New_York': 'US',
-        'America/Chicago': 'US',
-        'America/Denver': 'US',
-        'America/Los_Angeles': 'US',
-        'Europe/London': 'GB',
-        'Europe/Paris': 'FR',
-        'Europe/Berlin': 'DE',
-        'Asia/Tokyo': 'JP',
-        'Asia/Shanghai': 'CN',
-        'Australia/Sydney': 'AU',
+      const timezoneMap: { [key: string]: string } = {
+        "America/New_York": "US",
+        "America/Chicago": "US",
+        "America/Denver": "US",
+        "America/Los_Angeles": "US",
+        "Europe/London": "GB",
+        "Europe/Paris": "FR",
+        "Europe/Berlin": "DE",
+        "Asia/Tokyo": "JP",
+        "Asia/Shanghai": "CN",
+        "Australia/Sydney": "AU",
       };
-      return timezoneMap[timezone] || 'Unknown';
+      return timezoneMap[timezone] || "Unknown";
     };
 
     // DNS leak detection (simplified)
     const dnsInfo = {
       detected_location: geoData,
-      possible_dns_leak: geoData && geoData.country !== getExpectedCountryFromTimezone(),
+      possible_dns_leak:
+        geoData && geoData.country !== getExpectedCountryFromTimezone(),
       server_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       expected_country: getExpectedCountryFromTimezone(),
     };
@@ -5023,26 +5290,44 @@ export const getNetworkDiagnostics = async (req: Request, res: Response) => {
       const recommendations = [];
 
       if (ipDiagnostics.detected.is_private) {
-        recommendations.push("⚠️ Private IP detected - you're behind NAT/firewall");
+        recommendations.push(
+          "⚠️ Private IP detected - you're behind NAT/firewall",
+        );
       }
 
-      if (proxyDetection.cloudflare || proxyDetection.aws_load_balancer || proxyDetection.render_platform) {
-        recommendations.push("🌐 Traffic is passing through cloud infrastructure");
+      if (
+        proxyDetection.cloudflare ||
+        proxyDetection.aws_load_balancer ||
+        proxyDetection.render_platform
+      ) {
+        recommendations.push(
+          "🌐 Traffic is passing through cloud infrastructure",
+        );
       }
 
       if (proxyDetection.generic_proxy) {
-        recommendations.push("🔄 Proxy headers detected - IP may not be your actual public IP");
+        recommendations.push(
+          "🔄 Proxy headers detected - IP may not be your actual public IP",
+        );
       }
 
       if (!geoData) {
         recommendations.push("❌ No geolocation data found for detected IP");
-      } else if (geoData.country === 'Unknown') {
-        recommendations.push("❓ Geolocation database couldn't identify country");
+      } else if (geoData.country === "Unknown") {
+        recommendations.push(
+          "❓ Geolocation database couldn't identify country",
+        );
       }
 
-      recommendations.push("💡 To see your actual public IP: Visit whatismyipaddress.com or ipinfo.io");
-      recommendations.push("🔍 Compare with 'ipconfig /all' (Windows) or 'ifconfig' (Mac/Linux) for local IP");
-      recommendations.push("���️ If using VPN/proxy, disable temporarily to see real location");
+      recommendations.push(
+        "💡 To see your actual public IP: Visit whatismyipaddress.com or ipinfo.io",
+      );
+      recommendations.push(
+        "🔍 Compare with 'ipconfig /all' (Windows) or 'ifconfig' (Mac/Linux) for local IP",
+      );
+      recommendations.push(
+        "���️ If using VPN/proxy, disable temporarily to see real location",
+      );
 
       return recommendations;
     };
@@ -5052,45 +5337,44 @@ export const getNetworkDiagnostics = async (req: Request, res: Response) => {
       ip_detection: ipDiagnostics,
       geolocation: {
         raw_geoip_data: geoData,
-        library_version: 'geoip-lite',
-        database_accuracy: 'City-level (~50-200km accuracy)',
+        library_version: "geoip-lite",
+        database_accuracy: "City-level (~50-200km accuracy)",
         potential_issues: [
-          'Database may be outdated',
-          'Shows ISP location, not physical location',
-          'VPN/Proxy locations override real location',
-          'Mobile carrier routing may show different cities'
-        ]
+          "Database may be outdated",
+          "Shows ISP location, not physical location",
+          "VPN/Proxy locations override real location",
+          "Mobile carrier routing may show different cities",
+        ],
       },
       browser_detection: {
         raw_user_agent: userAgent,
         parsed_result: uaResult,
-        parser_library: 'ua-parser-js',
+        parser_library: "ua-parser-js",
         potential_issues: [
-          'User agent can be spoofed',
-          'Browser extensions may modify headers',
-          'Corporate policies may modify user agents'
-        ]
+          "User agent can be spoofed",
+          "Browser extensions may modify headers",
+          "Corporate policies may modify user agents",
+        ],
       },
       proxy_detection: proxyDetection,
       dns_info: dnsInfo,
       environment: {
         node_env: process.env.NODE_ENV,
-        deployment_platform: process.env.RENDER ? 'Render' : 'Unknown',
+        deployment_platform: process.env.RENDER ? "Render" : "Unknown",
         server_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
-      recommendations: generateRecommendations()
+      recommendations: generateRecommendations(),
     };
 
     res.json({
       success: true,
-      diagnostics
+      diagnostics,
     });
-
   } catch (error) {
     console.error("Network diagnostics error:", error);
     res.status(500).json({
       error: "Failed to run network diagnostics",
-      details: error instanceof Error ? error.message : "Unknown error"
+      details: error instanceof Error ? error.message : "Unknown error",
     });
   }
 };
@@ -5105,45 +5389,64 @@ export const compareIPInformation = async (req: Request, res: Response) => {
     const systemDetected = {
       ip: getClientIP(req),
       geo: geoip.lookup(getClientIP(req)),
-      user_agent: getUserAgent(req)
+      user_agent: getUserAgent(req),
     };
 
     // Helper function for private IP check
     const isPrivateIP = (ip: string): boolean => {
-      if (!ip || ip === 'unknown') return false;
-      return /^(10\.|192\.168|172\.(1[6-9]|2[0-9]|3[0-1]))/.test(ip) ||
-             ip === '127.0.0.1' ||
-             ip === '::1' ||
-             ip.includes('::ffff:127.0.0.1') ||
-             ip.includes('::ffff:192.168') ||
-             ip.includes('::ffff:10.');
+      if (!ip || ip === "unknown") return false;
+      return (
+        /^(10\.|192\.168|172\.(1[6-9]|2[0-9]|3[0-1]))/.test(ip) ||
+        ip === "127.0.0.1" ||
+        ip === "::1" ||
+        ip.includes("::ffff:127.0.0.1") ||
+        ip.includes("::ffff:192.168") ||
+        ip.includes("::ffff:10.")
+      );
     };
 
     const comparison = {
       ip_match: systemDetected.ip === reported_local_ip,
-      location_match: systemDetected.geo?.city?.toLowerCase() === reported_city?.toLowerCase() &&
-                     systemDetected.geo?.country?.toLowerCase() === reported_country?.toLowerCase(),
+      location_match:
+        systemDetected.geo?.city?.toLowerCase() ===
+          reported_city?.toLowerCase() &&
+        systemDetected.geo?.country?.toLowerCase() ===
+          reported_country?.toLowerCase(),
       discrepancies: {
         ip_difference: systemDetected.ip !== reported_local_ip,
-        location_difference: systemDetected.geo?.city !== reported_city ||
-                           systemDetected.geo?.country !== reported_country,
+        location_difference:
+          systemDetected.geo?.city !== reported_city ||
+          systemDetected.geo?.country !== reported_country,
       },
-      likely_causes: [] as string[]
+      likely_causes: [] as string[],
     };
 
     // Analyze likely causes
     if (comparison.discrepancies.ip_difference) {
       if (isPrivateIP(reported_local_ip) && !isPrivateIP(systemDetected.ip)) {
-        comparison.likely_causes.push("You provided private IP, system detected public IP (normal)");
-      } else if (!isPrivateIP(reported_local_ip) && systemDetected.ip !== reported_local_ip) {
-        comparison.likely_causes.push("VPN, proxy, or ISP NAT is changing your public IP");
+        comparison.likely_causes.push(
+          "You provided private IP, system detected public IP (normal)",
+        );
+      } else if (
+        !isPrivateIP(reported_local_ip) &&
+        systemDetected.ip !== reported_local_ip
+      ) {
+        comparison.likely_causes.push(
+          "VPN, proxy, or ISP NAT is changing your public IP",
+        );
       }
     }
 
     if (comparison.discrepancies.location_difference) {
-      comparison.likely_causes.push("Geolocation database showing ISP location, not physical location");
-      comparison.likely_causes.push("VPN/proxy server location being detected instead");
-      comparison.likely_causes.push("Mobile carrier routing through different city");
+      comparison.likely_causes.push(
+        "Geolocation database showing ISP location, not physical location",
+      );
+      comparison.likely_causes.push(
+        "VPN/proxy server location being detected instead",
+      );
+      comparison.likely_causes.push(
+        "Mobile carrier routing through different city",
+      );
     }
 
     res.json({
@@ -5155,15 +5458,14 @@ export const compareIPInformation = async (req: Request, res: Response) => {
         "Check if you're using a VPN or proxy service",
         "Verify with multiple IP detection websites",
         "Check your network settings for proxy configuration",
-        "Contact your ISP if location is consistently wrong"
-      ]
+        "Contact your ISP if location is consistently wrong",
+      ],
     });
-
   } catch (error) {
     console.error("IP comparison error:", error);
     res.status(500).json({
       error: "Failed to compare IP information",
-      details: error instanceof Error ? error.message : "Unknown error"
+      details: error instanceof Error ? error.message : "Unknown error",
     });
   }
 };
@@ -5179,7 +5481,7 @@ export const seedDepartmentTestData = async (req: Request, res: Response) => {
     const departments = await Department.findAll();
     if (departments.length === 0) {
       return res.status(400).json({
-        error: "No departments found. Run database initialization first."
+        error: "No departments found. Run database initialization first.",
       });
     }
 
@@ -5192,10 +5494,12 @@ export const seedDepartmentTestData = async (req: Request, res: Response) => {
       const usersInDept = Math.floor(Math.random() * 3) + 1; // 1-3 users per department
 
       for (let j = 0; j < usersInDept; j++) {
-        const userEmail = `testuser${i}-${j}@${dept.name.toLowerCase().replace(/[^a-z0-9]/g, '')}.com`;
+        const userEmail = `testuser${i}-${j}@${dept.name.toLowerCase().replace(/[^a-z0-9]/g, "")}.com`;
 
         // Check if user already exists
-        const existingUser = await User.findOne({ where: { email: userEmail } });
+        const existingUser = await User.findOne({
+          where: { email: userEmail },
+        });
         if (existingUser) {
           console.log(`⏭️ User ${userEmail} already exists, skipping`);
           continue;
@@ -5211,7 +5515,7 @@ export const seedDepartmentTestData = async (req: Request, res: Response) => {
           status: "active",
           department_id: dept.id,
           storage_limit: 10 * 1024 * 1024 * 1024, // 10GB
-          force_password_change: false
+          force_password_change: false,
         });
 
         newUsersCount++;
@@ -5222,16 +5526,18 @@ export const seedDepartmentTestData = async (req: Request, res: Response) => {
 
         for (let k = 0; k < numFiles; k++) {
           const fileSizes = [
-            100 * 1024,        // 100KB
-            500 * 1024,        // 500KB
-            1024 * 1024,       // 1MB
-            5 * 1024 * 1024,   // 5MB
-            10 * 1024 * 1024   // 10MB
+            100 * 1024, // 100KB
+            500 * 1024, // 500KB
+            1024 * 1024, // 1MB
+            5 * 1024 * 1024, // 5MB
+            10 * 1024 * 1024, // 10MB
           ];
-          const randomSize = fileSizes[Math.floor(Math.random() * fileSizes.length)];
+          const randomSize =
+            fileSizes[Math.floor(Math.random() * fileSizes.length)];
 
-          const fileTypes = ['pdf', 'docx', 'xlsx', 'jpg', 'png', 'txt'];
-          const randomType = fileTypes[Math.floor(Math.random() * fileTypes.length)];
+          const fileTypes = ["pdf", "docx", "xlsx", "jpg", "png", "txt"];
+          const randomType =
+            fileTypes[Math.floor(Math.random() * fileTypes.length)];
 
           await File.create({
             user_id: user.id,
@@ -5239,11 +5545,11 @@ export const seedDepartmentTestData = async (req: Request, res: Response) => {
             name: `test-document-${k + 1}.${randomType}`,
             mime_type: `application/${randomType}`,
             size: randomSize,
-            storage_type: 'database',
+            storage_type: "database",
             storage_path: null,
             lo_oid: null,
             checksum: Math.random().toString(36).substring(7),
-            is_public: false
+            is_public: false,
           });
 
           newFilesCount++;
@@ -5256,24 +5562,28 @@ export const seedDepartmentTestData = async (req: Request, res: Response) => {
     for (const dept of departments) {
       const userCount = await User.count({ where: { department_id: dept.id } });
 
-      const storageResult = await sequelize.query(`
+      const storageResult = await sequelize.query(
+        `
         SELECT COALESCE(SUM(f.size), 0) as total_storage
         FROM users u
         LEFT JOIN files f ON f.user_id = u.id
         WHERE u.department_id = :deptId
-      `, {
-        replacements: { deptId: dept.id },
-        type: QueryTypes.SELECT
-      });
+      `,
+        {
+          replacements: { deptId: dept.id },
+          type: QueryTypes.SELECT,
+        },
+      );
 
-      const storageUsed = parseInt((storageResult[0] as any)?.total_storage) || 0;
+      const storageUsed =
+        parseInt((storageResult[0] as any)?.total_storage) || 0;
       const storageGB = (storageUsed / (1024 * 1024 * 1024)).toFixed(3);
 
       departmentStats.push({
         name: dept.name,
         userCount,
         storageUsed,
-        storageGB
+        storageGB,
       });
     }
 
@@ -5285,16 +5595,15 @@ export const seedDepartmentTestData = async (req: Request, res: Response) => {
       stats: {
         newUsersCreated: newUsersCount,
         newFilesCreated: newFilesCount,
-        totalDepartments: departments.length
+        totalDepartments: departments.length,
       },
-      departmentStats
+      departmentStats,
     });
-
   } catch (error) {
     console.error("❌ Error seeding department test data:", error);
     res.status(500).json({
       error: "Failed to seed test data",
-      details: error.message
+      details: error.message,
     });
   }
 };

@@ -123,11 +123,12 @@ const getMaintenanceStatus = async () => {
 export const clearMaintenanceCache = () => {
   const now = Date.now();
   // Force a complete cache invalidation by resetting all cache values
-  maintenanceCache.lastCheck = 0;  // Forces next request to query DB
-  maintenanceCache.mode = false;   // Reset to safe default
-  maintenanceCache.message = "Database connection temporarily unavailable. Admin access available.";
-  maintenanceCache.backoffUntil = 0;  // Clear any backoff state
-  maintenanceCache.cacheCleared = now;  // Mark when cache was cleared
+  maintenanceCache.lastCheck = 0; // Forces next request to query DB
+  maintenanceCache.mode = false; // Reset to safe default
+  maintenanceCache.message =
+    "Database connection temporarily unavailable. Admin access available.";
+  maintenanceCache.backoffUntil = 0; // Clear any backoff state
+  maintenanceCache.cacheCleared = now; // Mark when cache was cleared
 };
 
 // Middleware to check maintenance mode for web requests
