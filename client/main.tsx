@@ -78,6 +78,9 @@ window.addEventListener('error', (event) => {
 
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
+// Mobile Blocker
+import { MobileBlocker } from "./components/MobileBlocker";
+
 // Context Providers
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
