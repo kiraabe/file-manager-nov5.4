@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
+const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
 
 async function testMaintenanceModeFix() {
   console.log('🧪 Testing Maintenance Mode Fix...\n');
