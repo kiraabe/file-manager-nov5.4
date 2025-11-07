@@ -257,16 +257,23 @@ async function createTestUsers(systemAdminDeptId: number, engineeringDeptId: num
 
 async function ensureTestUsers() {
   try {
+    // Get all departments
+    const systemAdminDept = await models.Department.findOne({
+      where: { name: 'System Administrator' }
+    });
+    const engineeringDept = await models.Department.findOne({
+      where: { name: 'Engineering' }
+    });
+    const marketingDept = await models.Department.findOne({
+      where: { name: 'Marketing' }
+    });
+
     // Check if admin user exists
-    const adminExists = await models.User.findOne({
+    const adminUser = await models.User.findOne({
       where: { email: 'admin@example.com' }
     });
 
-    if (!adminExists) {
-      const systemAdminDept = await models.Department.findOne({
-        where: { name: 'System Administrator' }
-      });
-
+    if (!adminUser) {
       if (systemAdminDept) {
         await models.User.create({
           name: 'System Administrator',
@@ -276,13 +283,65 @@ async function ensureTestUsers() {
           status: 'active',
           storage_limit: 10737418240,
           department_id: systemAdminDept.id,
-          force_password_change: false // Admin users are exempt from forced password change
+          force_password_change: false
         });
         console.log('✅ Created admin test user');
       }
+    } else if (systemAdminDept && !adminUser.department_id) {
+      // Update existing admin user to assign department if not already assigned
+      await adminUser.update({ department_id: systemAdminDept.id });
+      console.log('✅ Updated admin user with System Administrator department');
     }
 
-    console.log('✅ Test users verified');
+    // Check and update or create engineer user
+    const engineerUser = await models.User.findOne({
+      where: { email: 'john@example.com' }
+    });
+
+    if (!engineerUser) {
+      if (engineeringDept) {
+        await models.User.create({
+          name: 'John Engineer',
+          email: 'john@example.com',
+          password_hash: 'password123',
+          role: 'user',
+          status: 'active',
+          storage_limit: 10737418240,
+          department_id: engineeringDept.id,
+          force_password_change: true
+        });
+        console.log('✅ Created engineer test user');
+      }
+    } else if (engineeringDept && !engineerUser.department_id) {
+      await engineerUser.update({ department_id: engineeringDept.id });
+      console.log('✅ Updated engineer user with Engineering department');
+    }
+
+    // Check and update or create marketer user
+    const marketerUser = await models.User.findOne({
+      where: { email: 'jane@example.com' }
+    });
+
+    if (!marketerUser) {
+      if (marketingDept) {
+        await models.User.create({
+          name: 'Jane Marketer',
+          email: 'jane@example.com',
+          password_hash: 'password123',
+          role: 'user',
+          status: 'active',
+          storage_limit: 10737418240,
+          department_id: marketingDept.id,
+          force_password_change: true
+        });
+        console.log('✅ Created marketer test user');
+      }
+    } else if (marketingDept && !marketerUser.department_id) {
+      await marketerUser.update({ department_id: marketingDept.id });
+      console.log('✅ Updated marketer user with Marketing department');
+    }
+
+    console.log('✅ Test users verified and departments assigned');
   } catch (error) {
     console.error('Error ensuring test users:', error);
   }
