@@ -129,7 +129,7 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
       return;
     }
 
-    console.log('������� Connecting to Socket.IO server...');
+    console.log('����� Connecting to Socket.IO server...');
 
     const newSocket = io(window.location.origin, {
       auth: {
@@ -719,13 +719,14 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
             clearTimeout(timeoutId);
             timeoutId = null;
           }
-          if (componentSignal && abortHandler) {
+          if (handlerAttached && componentSignal && abortHandler) {
             try {
               componentSignal.removeEventListener('abort', abortHandler);
             } catch (cleanupError) {
               // Ignore cleanup errors - listener might already be removed
             }
             abortHandler = null;
+            handlerAttached = false;
           }
         }
       } catch (error) {
