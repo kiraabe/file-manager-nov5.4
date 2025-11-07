@@ -535,25 +535,39 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
         let timeoutId: NodeJS.Timeout | null = null;
         let abortHandler: (() => void) | null = null;
         const componentSignal = componentControllerRef.current?.signal;
+        let handlerAttached = false;
 
         timeoutId = setTimeout(() => {
           if (!controller.signal.aborted && !componentControllerRef.current?.signal.aborted) {
             console.log(
               "[Notifications] Request timeout after 15s, aborting...",
             );
-            controller.abort();
+            try {
+              controller.abort();
+            } catch (e) {
+              // Silently ignore abort errors
+            }
           }
         }, 15000);
 
         // Listen for component unmount during request
         abortHandler = () => {
           if (!controller.signal.aborted) {
-            controller.abort();
+            try {
+              controller.abort();
+            } catch (e) {
+              // Silently ignore abort errors
+            }
           }
         };
 
         if (componentSignal && !componentSignal.aborted) {
-          componentSignal.addEventListener('abort', abortHandler);
+          try {
+            componentSignal.addEventListener('abort', abortHandler);
+            handlerAttached = true;
+          } catch (e) {
+            // Ignore if listener cannot be added
+          }
         }
 
         try {
