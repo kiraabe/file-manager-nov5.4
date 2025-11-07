@@ -36,10 +36,11 @@ export class NetworkErrorHandler {
     }
 
     // Check for abort errors
-    if (error.name === 'AbortError' || 
+    if (error.name === 'AbortError' ||
         error.message.includes('signal is aborted') ||
         error.message.includes('aborted') ||
-        error.message.includes('The operation was aborted')) {
+        error.message.includes('The operation was aborted') ||
+        error.message.includes('signal is aborted without reason')) {
       return {
         ...defaultInfo,
         errorType: 'abort',
