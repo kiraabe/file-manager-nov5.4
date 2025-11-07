@@ -4,7 +4,7 @@
 export interface NetworkErrorInfo {
   isNetworkError: boolean;
   isOffline: boolean;
-  errorType: 'abort' | 'timeout' | 'network' | 'server' | 'unknown';
+  errorType: "abort" | "timeout" | "network" | "server" | "unknown";
   shouldRetry: boolean;
   retryDelay: number;
   message: string;
@@ -25,10 +25,10 @@ export class NetworkErrorHandler {
     const defaultInfo: NetworkErrorInfo = {
       isNetworkError: false,
       isOffline: !navigator.onLine,
-      errorType: 'unknown',
+      errorType: "unknown",
       shouldRetry: false,
       retryDelay: 0,
-      message: 'Unknown error occurred'
+      message: "Unknown error occurred",
     };
 
     if (!(error instanceof Error)) {
@@ -36,50 +36,56 @@ export class NetworkErrorHandler {
     }
 
     // Check for abort errors
-    if (error.name === 'AbortError' ||
-        error.message.includes('signal is aborted') ||
-        error.message.includes('aborted') ||
-        error.message.includes('The operation was aborted') ||
-        error.message.includes('signal is aborted without reason')) {
+    if (
+      error.name === "AbortError" ||
+      error.message.includes("signal is aborted") ||
+      error.message.includes("aborted") ||
+      error.message.includes("The operation was aborted") ||
+      error.message.includes("signal is aborted without reason")
+    ) {
       return {
         ...defaultInfo,
-        errorType: 'abort',
-        message: 'Request was cancelled',
-        shouldRetry: false
+        errorType: "abort",
+        message: "Request was cancelled",
+        shouldRetry: false,
       };
     }
 
     // Check for timeout errors
-    if (error.message.includes('signal timed out') ||
-        error.message.includes('timeout')) {
+    if (
+      error.message.includes("signal timed out") ||
+      error.message.includes("timeout")
+    ) {
       const attempts = this.getRetryAttempts(context);
       return {
         ...defaultInfo,
-        errorType: 'timeout',
+        errorType: "timeout",
         isNetworkError: true,
-        message: 'Request timed out',
+        message: "Request timed out",
         shouldRetry: attempts < this.maxRetries,
-        retryDelay: this.calculateRetryDelay(attempts)
+        retryDelay: this.calculateRetryDelay(attempts),
       };
     }
 
     // Check for network errors
-    if (error.message.includes('Failed to fetch') ||
-        error.message.includes('NetworkError') ||
-        error.message.includes('Network request failed') ||
-        error.message.includes('fetch') ||
-        error.name === 'TypeError') {
+    if (
+      error.message.includes("Failed to fetch") ||
+      error.message.includes("NetworkError") ||
+      error.message.includes("Network request failed") ||
+      error.message.includes("fetch") ||
+      error.name === "TypeError"
+    ) {
       const attempts = this.getRetryAttempts(context);
       const isOffline = !navigator.onLine;
-      
+
       return {
         ...defaultInfo,
-        errorType: 'network',
+        errorType: "network",
         isNetworkError: true,
         isOffline,
-        message: isOffline ? 'Device is offline' : 'Network error occurred',
+        message: isOffline ? "Device is offline" : "Network error occurred",
         shouldRetry: !isOffline && attempts < this.maxRetries,
-        retryDelay: this.calculateRetryDelay(attempts)
+        retryDelay: this.calculateRetryDelay(attempts),
       };
     }
 
@@ -89,16 +95,17 @@ export class NetworkErrorHandler {
       const attempts = this.getRetryAttempts(context);
       return {
         ...defaultInfo,
-        errorType: 'server',
+        errorType: "server",
         message: error.message,
-        shouldRetry: attempts < this.maxRetries && !error.message.includes('404'),
-        retryDelay: this.calculateRetryDelay(attempts)
+        shouldRetry:
+          attempts < this.maxRetries && !error.message.includes("404"),
+        retryDelay: this.calculateRetryDelay(attempts),
       };
     }
 
     return {
       ...defaultInfo,
-      message: error.message
+      message: error.message,
     };
   }
 
@@ -106,16 +113,16 @@ export class NetworkErrorHandler {
    * Enhanced fetch wrapper with automatic retry and error handling
    */
   static async enhancedFetch(
-    url: string, 
-    options: RequestInit = {}, 
-    context: string = 'unknown'
+    url: string,
+    options: RequestInit = {},
+    context: string = "unknown",
   ): Promise<Response> {
     const attempts = this.getRetryAttempts(context);
-    
+
     try {
       // Check network connectivity before attempting
       if (!navigator.onLine) {
-        throw new Error('Device is offline');
+        throw new Error("Device is offline");
       }
 
       // Add timeout if not specified (increased to 30 seconds for better reliability)
@@ -146,20 +153,22 @@ export class NetworkErrorHandler {
       return response;
     } catch (error) {
       const errorInfo = this.analyzeError(error, context);
-      
+
       // Log error with context
       console.log(`[NetworkErrorHandler] ${context}:`, {
         error: errorInfo.message,
         type: errorInfo.errorType,
         attempts: attempts + 1,
-        willRetry: errorInfo.shouldRetry
+        willRetry: errorInfo.shouldRetry,
       });
 
       // If we should retry, increment attempts and wait
       if (errorInfo.shouldRetry && errorInfo.retryDelay > 0) {
         this.incrementRetryAttempts(context);
-        console.log(`[NetworkErrorHandler] Retrying ${context} in ${errorInfo.retryDelay}ms`);
-        
+        console.log(
+          `[NetworkErrorHandler] Retrying ${context} in ${errorInfo.retryDelay}ms`,
+        );
+
         await this.delay(errorInfo.retryDelay);
         return this.enhancedFetch(url, options, context);
       }
@@ -174,10 +183,14 @@ export class NetworkErrorHandler {
    * Safe fetch that doesn't throw but returns error info
    */
   static async safeFetch(
-    url: string, 
-    options: RequestInit = {}, 
-    context: string = 'unknown'
-  ): Promise<{ success: boolean; response?: Response; error?: NetworkErrorInfo }> {
+    url: string,
+    options: RequestInit = {},
+    context: string = "unknown",
+  ): Promise<{
+    success: boolean;
+    response?: Response;
+    error?: NetworkErrorInfo;
+  }> {
     try {
       const response = await this.enhancedFetch(url, options, context);
       return { success: true, response };
@@ -215,10 +228,10 @@ export class NetworkErrorHandler {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
 
-      const response = await fetch('/api/ping', {
-        method: 'GET',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal
+      const response = await fetch("/api/ping", {
+        method: "GET",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
       });
 
       clearTimeout(timeoutId);
@@ -227,7 +240,10 @@ export class NetworkErrorHandler {
       return isOnline;
     } catch (error) {
       // Network is likely down or unreachable
-      console.log('[NetworkErrorHandler] Connectivity check failed:', error instanceof Error ? error.message : 'Unknown error');
+      console.log(
+        "[NetworkErrorHandler] Connectivity check failed:",
+        error instanceof Error ? error.message : "Unknown error",
+      );
       return false;
     } finally {
       this.isCheckingConnectivity = false;
@@ -255,25 +271,27 @@ export class NetworkErrorHandler {
   }
 
   private static delay(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
   /**
    * Handle network errors in notification context
    */
   static handleNotificationError(
-    error: unknown, 
+    error: unknown,
     context: string,
     setOfflineMode: () => void,
-    stopPolling: () => void
+    stopPolling: () => void,
   ): void {
     const errorInfo = this.analyzeError(error, context);
-    
+
     if (errorInfo.isNetworkError) {
-      console.log(`[NetworkErrorHandler] Network error in ${context}, switching to offline mode`);
+      console.log(
+        `[NetworkErrorHandler] Network error in ${context}, switching to offline mode`,
+      );
       setOfflineMode();
       stopPolling();
-      
+
       // If device comes back online, we'll get a window 'online' event
       // which can trigger a reconnection attempt
     }
@@ -290,15 +308,15 @@ export function initializeNetworkMonitoring(): void {
   networkMonitorInitialized = true;
 
   // Listen for online/offline events
-  window.addEventListener('online', () => {
-    console.log('[NetworkErrorHandler] Device came back online');
+  window.addEventListener("online", () => {
+    console.log("[NetworkErrorHandler] Device came back online");
     // Reset all retry attempts when coming back online
     (NetworkErrorHandler as any).retryAttempts.clear();
     (NetworkErrorHandler as any).lastConnectivityCheck = 0; // Force next check
   });
 
-  window.addEventListener('offline', () => {
-    console.log('[NetworkErrorHandler] Device went offline');
+  window.addEventListener("offline", () => {
+    console.log("[NetworkErrorHandler] Device went offline");
   });
 
   // Reduced frequency periodic connectivity check (every 2 minutes instead of 30 seconds)
@@ -313,12 +331,15 @@ export function initializeNetworkMonitoring(): void {
 
       if (!isOnline && navigator.onLine) {
         // Browser thinks we're online but we can't reach the server
-        console.log('[NetworkErrorHandler] Connectivity issue detected');
-        window.dispatchEvent(new Event('networkissue'));
+        console.log("[NetworkErrorHandler] Connectivity issue detected");
+        window.dispatchEvent(new Event("networkissue"));
       }
     } catch (error) {
       // Ignore errors in periodic check to prevent spam
-      console.debug('[NetworkErrorHandler] Periodic connectivity check failed:', error);
+      console.debug(
+        "[NetworkErrorHandler] Periodic connectivity check failed:",
+        error,
+      );
     }
   }, checkInterval);
 }
@@ -333,21 +354,23 @@ export function cleanupNetworkMonitoring(): void {
 }
 
 // Auto-initialize when module is loaded
-if (typeof window !== 'undefined') {
+if (typeof window !== "undefined") {
   initializeNetworkMonitoring();
 }
 
 // Export convenience functions for backward compatibility
-export const enhancedFetch = NetworkErrorHandler.enhancedFetch.bind(NetworkErrorHandler);
-export const checkNetworkAvailability = NetworkErrorHandler.checkNetworkAvailability.bind(NetworkErrorHandler);
+export const enhancedFetch =
+  NetworkErrorHandler.enhancedFetch.bind(NetworkErrorHandler);
+export const checkNetworkAvailability =
+  NetworkErrorHandler.checkNetworkAvailability.bind(NetworkErrorHandler);
 
 // Export safeFetch with backward-compatible API and enhanced error handling
 export async function safeFetch(
   url: string,
   options: RequestInit = {},
-  config: { operation?: string; showToast?: boolean; timeout?: number } = {}
+  config: { operation?: string; showToast?: boolean; timeout?: number } = {},
 ): Promise<Response | null> {
-  const context = config.operation || 'unknown';
+  const context = config.operation || "unknown";
 
   try {
     // Apply custom timeout if specified
@@ -369,12 +392,13 @@ export async function safeFetch(
     }
   } catch (error) {
     // Enhanced error logging
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown error";
     if (config.showToast !== false) {
       console.warn(`[SafeFetch] ${context} error:`, {
         message: errorMessage,
         url,
-        stack: error instanceof Error ? error.stack : undefined
+        stack: error instanceof Error ? error.stack : undefined,
       });
     }
 
@@ -391,9 +415,9 @@ export async function quickPing(): Promise<boolean> {
     const controller = new AbortController();
     setTimeout(() => controller.abort(), 5000); // 5 second timeout
 
-    const response = await fetch('/api/ping', {
-      method: 'GET',
-      signal: controller.signal
+    const response = await fetch("/api/ping", {
+      method: "GET",
+      signal: controller.signal,
     });
 
     return response.ok;
@@ -403,20 +427,29 @@ export async function quickPing(): Promise<boolean> {
 }
 
 // Export safeJsonParse with backward-compatible API (handles Response objects)
-export function safeJsonParse(responseOrString: Response | string, fallback: any = null): Promise<any> | any {
+export function safeJsonParse(
+  responseOrString: Response | string,
+  fallback: any = null,
+): Promise<any> | any {
   try {
     if (responseOrString instanceof Response) {
       // Handle Response object (async)
       return (async () => {
         try {
           if (!responseOrString.ok) {
-            console.warn('[SafeJsonParse] Response not OK:', responseOrString.status);
+            console.warn(
+              "[SafeJsonParse] Response not OK:",
+              responseOrString.status,
+            );
             return fallback;
           }
           const text = await responseOrString.text();
           return JSON.parse(text);
         } catch (error) {
-          console.warn('[SafeJsonParse] Parse failed:', error instanceof Error ? error.message : 'Unknown error');
+          console.warn(
+            "[SafeJsonParse] Parse failed:",
+            error instanceof Error ? error.message : "Unknown error",
+          );
           return fallback;
         }
       })();
@@ -425,12 +458,18 @@ export function safeJsonParse(responseOrString: Response | string, fallback: any
       try {
         return JSON.parse(responseOrString);
       } catch (error) {
-        console.warn('[SafeJsonParse] Parse failed:', error instanceof Error ? error.message : 'Unknown error');
+        console.warn(
+          "[SafeJsonParse] Parse failed:",
+          error instanceof Error ? error.message : "Unknown error",
+        );
         return fallback;
       }
     }
   } catch (error) {
-    console.warn('[SafeJsonParse] Parse failed:', error instanceof Error ? error.message : 'Unknown error');
+    console.warn(
+      "[SafeJsonParse] Parse failed:",
+      error instanceof Error ? error.message : "Unknown error",
+    );
     return fallback;
   }
 }

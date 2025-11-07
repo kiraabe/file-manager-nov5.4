@@ -80,21 +80,24 @@ export const StorageProvider: React.FC<StorageProviderProps> = ({
   }, []);
 
   // Helper: fetch with timeout, CORS and credentials (shared across context)
-  const fetchWithTimeout = useCallback(async (input: RequestInfo, init: RequestInit = {}, ms = 10000) => {
-    const controller = new AbortController();
-    const id = setTimeout(() => controller.abort(), ms);
-    try {
-      const response = await fetch(input, {
-        ...init,
-        mode: init.mode ?? 'cors',
-        credentials: init.credentials ?? 'same-origin',
-        signal: (init as any).signal ?? controller.signal,
-      });
-      return response;
-    } finally {
-      clearTimeout(id);
-    }
-  }, []);
+  const fetchWithTimeout = useCallback(
+    async (input: RequestInfo, init: RequestInit = {}, ms = 10000) => {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), ms);
+      try {
+        const response = await fetch(input, {
+          ...init,
+          mode: init.mode ?? "cors",
+          credentials: init.credentials ?? "same-origin",
+          signal: (init as any).signal ?? controller.signal,
+        });
+        return response;
+      } finally {
+        clearTimeout(id);
+      }
+    },
+    [],
+  );
 
   // Refresh storage statistics
   const refreshStorageStats = useCallback(async () => {
@@ -106,7 +109,7 @@ export const StorageProvider: React.FC<StorageProviderProps> = ({
     // Debounce requests - don't allow more than one request per 5 seconds
     const now = Date.now();
     if (now - lastRequestTime.current < 5000) {
-      console.log('[StorageContext] Request debounced - too frequent');
+      console.log("[StorageContext] Request debounced - too frequent");
       return;
     }
 
@@ -129,7 +132,6 @@ export const StorageProvider: React.FC<StorageProviderProps> = ({
         return;
       }
 
-
       // Abort any existing request
       if (
         abortControllerRef.current &&
@@ -143,13 +145,17 @@ export const StorageProvider: React.FC<StorageProviderProps> = ({
 
       let response;
       try {
-        response = await fetchWithTimeout("/api/dashboard/stats", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
+        response = await fetchWithTimeout(
+          "/api/dashboard/stats",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            signal: controller.signal,
           },
-          signal: controller.signal,
-        }, 10000);
+          10000,
+        );
       } catch (fetchError: any) {
         // Handle all fetch errors gracefully to prevent propagation
         if (
@@ -158,7 +164,9 @@ export const StorageProvider: React.FC<StorageProviderProps> = ({
           fetchError.message?.includes("aborted") ||
           fetchError.message?.includes("signal is aborted without reason")
         ) {
-          console.log("[StorageContext] Storage stats request was aborted (timeout or cleanup)");
+          console.log(
+            "[StorageContext] Storage stats request was aborted (timeout or cleanup)",
+          );
           return;
         }
 
@@ -168,7 +176,10 @@ export const StorageProvider: React.FC<StorageProviderProps> = ({
           fetchError.name === "TypeError" ||
           fetchError.name === "NetworkError"
         ) {
-          console.log("[StorageContext] Network error fetching storage stats, using defaults:", fetchError.message);
+          console.log(
+            "[StorageContext] Network error fetching storage stats, using defaults:",
+            fetchError.message,
+          );
           return;
         }
 
@@ -188,8 +199,7 @@ export const StorageProvider: React.FC<StorageProviderProps> = ({
           const data = await response.json();
           if (data) {
             const totalStorage = data.usedStorage || 0;
-            const storageLimit =
-              data.totalStorage || 10 * 1024 * 1024 * 1024;
+            const storageLimit = data.totalStorage || 10 * 1024 * 1024 * 1024;
             const percentage = (totalStorage / storageLimit) * 100;
             const remainingBytes = Math.max(0, storageLimit - totalStorage);
             const remainingMB = remainingBytes / (1024 * 1024);
@@ -224,7 +234,11 @@ export const StorageProvider: React.FC<StorageProviderProps> = ({
                 urgent: true,
                 isRead: false,
               });
-            } else if (isMountedRef.current && percentage >= 95 && !isStorageCritical) {
+            } else if (
+              isMountedRef.current &&
+              percentage >= 95 &&
+              !isStorageCritical
+            ) {
               addTopbarAlert({
                 message: `⚠️ Critical: Only ${(100 - percentage).toFixed(1)}% storage remaining`,
                 type: "warning",
@@ -240,7 +254,11 @@ export const StorageProvider: React.FC<StorageProviderProps> = ({
                 urgent: true,
                 isRead: false,
               });
-            } else if (isMountedRef.current && percentage >= 85 && !isStorageWarning) {
+            } else if (
+              isMountedRef.current &&
+              percentage >= 85 &&
+              !isStorageWarning
+            ) {
               addNotification({
                 title: "Storage Warning",
                 message: `Your storage is ${percentage.toFixed(1)}% full. You may want to clean up some files.`,
@@ -271,7 +289,9 @@ export const StorageProvider: React.FC<StorageProviderProps> = ({
         error?.message?.includes("aborted") ||
         error?.message?.includes("signal is aborted without reason")
       ) {
-        console.log("[StorageContext] Storage stats request was aborted (timeout or cleanup)");
+        console.log(
+          "[StorageContext] Storage stats request was aborted (timeout or cleanup)",
+        );
         return;
       }
 
@@ -282,7 +302,10 @@ export const StorageProvider: React.FC<StorageProviderProps> = ({
         error?.name === "TypeError" ||
         error?.name === "NetworkError"
       ) {
-        console.log("[StorageContext] Network error in storage stats:", error.message);
+        console.log(
+          "[StorageContext] Network error in storage stats:",
+          error.message,
+        );
         return;
       }
 
@@ -390,13 +413,22 @@ export const StorageProvider: React.FC<StorageProviderProps> = ({
           const response = await (async () => {
             // reuse fetchWithTimeout defined in the refresh function scope if available
             try {
-              return await fetchWithTimeout('/api/ping', { method: 'GET' }, 5000);
+              return await fetchWithTimeout(
+                "/api/ping",
+                { method: "GET" },
+                5000,
+              );
             } catch (e) {
               // fallback to plain fetch with AbortController
               const c = new AbortController();
               const id = setTimeout(() => c.abort(), 5000);
               try {
-                return await fetch('/api/ping', { method: 'GET', signal: c.signal, mode: 'cors', credentials: 'same-origin' });
+                return await fetch("/api/ping", {
+                  method: "GET",
+                  signal: c.signal,
+                  mode: "cors",
+                  credentials: "same-origin",
+                });
               } finally {
                 clearTimeout(id);
               }
@@ -413,7 +445,9 @@ export const StorageProvider: React.FC<StorageProviderProps> = ({
           }
         } catch (error) {
           // Server not ready, try again later
-          console.log('[StorageContext] Server not ready, will retry storage stats later');
+          console.log(
+            "[StorageContext] Server not ready, will retry storage stats later",
+          );
           setTimeout(() => {
             if (isMountedRef.current && isAuthenticated) {
               refreshStorageStats();

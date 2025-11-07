@@ -9,12 +9,12 @@ import React, {
 } from "react";
 import { useAuth } from "./AuthContext";
 import { NotificationErrorBoundary } from "../components/ui/notification-error-boundary";
-import { io, Socket } from 'socket.io-client';
+import { io, Socket } from "socket.io-client";
 import { NetworkErrorHandler } from "../utils/networkErrorHandler";
 
 // Import network error test utility in development
-if (process.env.NODE_ENV === 'development') {
-  import('../utils/networkErrorTest').catch(() => {
+if (process.env.NODE_ENV === "development") {
+  import("../utils/networkErrorTest").catch(() => {
     // Ignore import errors in development
   });
 }
@@ -129,22 +129,22 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
       return;
     }
 
-    console.log('����� Connecting to Socket.IO server...');
+    console.log("����� Connecting to Socket.IO server...");
 
     const newSocket = io(window.location.origin, {
       auth: {
-        token: token
+        token: token,
       },
-      transports: ['websocket', 'polling'],
+      transports: ["websocket", "polling"],
       reconnection: true,
       reconnectionAttempts: maxReconnectAttempts,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
-      timeout: 20000
+      timeout: 20000,
     });
 
-    newSocket.on('connect', () => {
-      console.log('✅ Socket.IO connected');
+    newSocket.on("connect", () => {
+      console.log("✅ Socket.IO connected");
       setIsConnected(true);
       reconnectAttempts.current = 0;
 
@@ -152,28 +152,30 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
       stopPolling();
     });
 
-    newSocket.on('disconnect', (reason) => {
-      console.log('❌ Socket.IO disconnected:', reason);
+    newSocket.on("disconnect", (reason) => {
+      console.log("❌ Socket.IO disconnected:", reason);
       setIsConnected(false);
 
       // Start polling as fallback
       startPolling();
     });
 
-    newSocket.on('connect_error', (error) => {
-      console.error('🔌 Socket.IO connection error:', error);
+    newSocket.on("connect_error", (error) => {
+      console.error("🔌 Socket.IO connection error:", error);
       setIsConnected(false);
       reconnectAttempts.current++;
 
       if (reconnectAttempts.current >= maxReconnectAttempts) {
-        console.log('🔄 Max reconnection attempts reached, falling back to polling');
+        console.log(
+          "🔄 Max reconnection attempts reached, falling back to polling",
+        );
         startPolling();
       }
     });
 
     // Listen for real-time notifications
-    newSocket.on('notification', (notificationData) => {
-      console.log('📨 Received real-time notification:', notificationData);
+    newSocket.on("notification", (notificationData) => {
+      console.log("📨 Received real-time notification:", notificationData);
 
       const newNotification: Notification = {
         id: notificationData.id,
@@ -185,143 +187,153 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
         createdAt: new Date(notificationData.createdAt),
         relatedFile: notificationData.relatedFile,
         relatedUser: notificationData.relatedUser,
-        urgent: notificationData.urgent || notificationData.priority === 'high'
+        urgent: notificationData.urgent || notificationData.priority === "high",
       };
 
       // Add to notifications list (check for duplicates based on temp ID handling)
-      setNotifications(prev => {
+      setNotifications((prev) => {
         // Remove any temporary notification with similar content
-        const filtered = prev.filter(n =>
-          !(n.id.startsWith('temp-') &&
-            n.title === newNotification.title &&
-            n.message === newNotification.message)
+        const filtered = prev.filter(
+          (n) =>
+            !(
+              n.id.startsWith("temp-") &&
+              n.title === newNotification.title &&
+              n.message === newNotification.message
+            ),
         );
         return [newNotification, ...filtered];
       });
 
       // Update unread count if notification is unread
       if (!newNotification.isRead) {
-        setUnreadCount(prev => prev + 1);
+        setUnreadCount((prev) => prev + 1);
       }
 
       // Show urgent notifications as topbar alerts with enhanced styling
-      if (newNotification.urgent || notificationData.priority === 'high') {
-        const alertType = newNotification.type === 'storage_full' ? 'error' :
-                         newNotification.type === 'file_received' ? 'info' : 'success';
+      if (newNotification.urgent || notificationData.priority === "high") {
+        const alertType =
+          newNotification.type === "storage_full"
+            ? "error"
+            : newNotification.type === "file_received"
+              ? "info"
+              : "success";
 
         addTopbarAlert({
           message: `🚀 ${notificationData.title}: ${notificationData.message}`,
           type: alertType,
           urgent: true,
-          autoExpire: 8000
+          autoExpire: 8000,
         });
       }
     });
 
     // Listen for urgent notifications (high priority channel)
-    newSocket.on('urgent_notification', (notificationData) => {
-      console.log('🚨 URGENT NOTIFICATION:', notificationData);
+    newSocket.on("urgent_notification", (notificationData) => {
+      console.log("🚨 URGENT NOTIFICATION:", notificationData);
 
       // Show browser notification if permission granted
-      if ('Notification' in window && Notification.permission === 'granted') {
+      if ("Notification" in window && Notification.permission === "granted") {
         new Notification(notificationData.title, {
           body: notificationData.message,
-          icon: '/favicon.ico',
-          badge: '/favicon.ico',
-          tag: 'urgent-notification'
+          icon: "/favicon.ico",
+          badge: "/favicon.ico",
+          tag: "urgent-notification",
         });
       }
 
       // Show prominent topbar alert
       addTopbarAlert({
         message: `🚨 URGENT: ${notificationData.title}`,
-        type: 'error',
+        type: "error",
         urgent: true,
-        autoExpire: 12000
+        autoExpire: 12000,
       });
     });
 
     // Listen for unread count updates
-    newSocket.on('unread_count', (data) => {
+    newSocket.on("unread_count", (data) => {
       setUnreadCount(data.count);
     });
 
     // Listen for notification read confirmations
-    newSocket.on('notification_read', (data) => {
-      setNotifications(prev =>
-        prev.map(notification =>
+    newSocket.on("notification_read", (data) => {
+      setNotifications((prev) =>
+        prev.map((notification) =>
           notification.id === data.notificationId
             ? { ...notification, isRead: true }
-            : notification
-        )
+            : notification,
+        ),
       );
     });
 
     // Listen for all notifications read
-    newSocket.on('all_notifications_read', () => {
-      setNotifications(prev =>
-        prev.map(notification => ({ ...notification, isRead: true }))
+    newSocket.on("all_notifications_read", () => {
+      setNotifications((prev) =>
+        prev.map((notification) => ({ ...notification, isRead: true })),
       );
       setUnreadCount(0);
     });
 
     // Listen for maintenance mode events
-    newSocket.on('maintenance_mode_enabled', (data) => {
-      console.log('🛠�� Maintenance mode enabled:', data);
+    newSocket.on("maintenance_mode_enabled", (data) => {
+      console.log("🛠�� Maintenance mode enabled:", data);
 
       // Show maintenance notification to all users
       addTopbarAlert({
-        message: `🛠️ ${data.message || 'System is under maintenance. Please check back later.'}`,
-        type: 'warning',
+        message: `🛠️ ${data.message || "System is under maintenance. Please check back later."}`,
+        type: "warning",
         urgent: true,
-        autoExpire: undefined // Don't auto-expire maintenance alerts
+        autoExpire: undefined, // Don't auto-expire maintenance alerts
       });
 
       // Store maintenance state in localStorage for persistence
-      localStorage.setItem('maintenance_mode', JSON.stringify({
-        enabled: true,
-        message: data.message,
-        timestamp: data.timestamp
-      }));
+      localStorage.setItem(
+        "maintenance_mode",
+        JSON.stringify({
+          enabled: true,
+          message: data.message,
+          timestamp: data.timestamp,
+        }),
+      );
     });
 
     // Listen for maintenance mode disabled
-    newSocket.on('maintenance_mode_disabled', (data) => {
-      console.log('✅ Maintenance mode disabled:', data);
+    newSocket.on("maintenance_mode_disabled", (data) => {
+      console.log("✅ Maintenance mode disabled:", data);
 
       // Show system back online notification
       addTopbarAlert({
-        message: `✅ ${data.message || 'System maintenance completed. Welcome back!'}`,
-        type: 'success',
+        message: `✅ ${data.message || "System maintenance completed. Welcome back!"}`,
+        type: "success",
         urgent: false,
-        autoExpire: 8000
+        autoExpire: 8000,
       });
 
       // Clear maintenance state from localStorage
-      localStorage.removeItem('maintenance_mode');
+      localStorage.removeItem("maintenance_mode");
     });
 
     // Listen for force logout events (non-admin users during maintenance)
-    newSocket.on('force_logout', (data) => {
-      console.log('🚪 Force logout received:', data);
+    newSocket.on("force_logout", (data) => {
+      console.log("🚪 Force logout received:", data);
 
       // Show logout message
       addTopbarAlert({
-        message: `🔒 ${data.message || 'Session terminated for maintenance.'}`,
-        type: 'error',
+        message: `🔒 ${data.message || "Session terminated for maintenance."}`,
+        type: "error",
         urgent: true,
-        autoExpire: 5000
+        autoExpire: 5000,
       });
 
       // Force logout after a brief delay to show the message
       setTimeout(() => {
         // Clear all auth data
-        localStorage.removeItem('authToken');
-        sessionStorage.removeItem('authToken');
-        localStorage.removeItem('user');
+        localStorage.removeItem("authToken");
+        sessionStorage.removeItem("authToken");
+        localStorage.removeItem("user");
 
         // Redirect to login page
-        window.location.href = '/login';
+        window.location.href = "/login";
       }, 2000);
     });
 
@@ -330,7 +342,7 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
 
   const disconnectSocket = useCallback(() => {
     if (socket) {
-      console.log('🔌 Disconnecting Socket.IO...');
+      console.log("🔌 Disconnecting Socket.IO...");
       socket.disconnect();
       setSocket(null);
       setIsConnected(false);
@@ -343,7 +355,7 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
       clearInterval(pollingIntervalRef.current);
     }
 
-    console.log('🔄 Starting polling fallback...');
+    console.log("🔄 Starting polling fallback...");
     // Poll every 30 seconds when Socket.IO is not connected
     pollingIntervalRef.current = setInterval(() => {
       if (isAuthenticated && user && !isConnected) {
@@ -385,14 +397,21 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
         const pingController = new AbortController();
         const pingTimeout = setTimeout(() => pingController.abort(), 3000);
 
-        const pingResult = await NetworkErrorHandler.safeFetch("/api/ping", {
-          method: "GET",
-          headers: { "Content-Type": "application/json" },
-          signal: pingController.signal
-        }, "ping-check");
+        const pingResult = await NetworkErrorHandler.safeFetch(
+          "/api/ping",
+          {
+            method: "GET",
+            headers: { "Content-Type": "application/json" },
+            signal: pingController.signal,
+          },
+          "ping-check",
+        );
 
         if (!pingResult.success) {
-          console.log("[Notifications] Server ping failed:", pingResult.error?.message);
+          console.log(
+            "[Notifications] Server ping failed:",
+            pingResult.error?.message,
+          );
           return false;
         }
 
@@ -401,22 +420,30 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
         clearTimeout(pingTimeout);
 
         if (!pingResponse.ok) {
-          console.log(`[Notifications] Server ping failed with status ${pingResponse.status}`);
+          console.log(
+            `[Notifications] Server ping failed with status ${pingResponse.status}`,
+          );
           return false;
         }
         console.log("[Notifications] Server ping successful");
       } catch (pingError) {
-        if (pingError instanceof Error && pingError.name === 'AbortError') {
+        if (pingError instanceof Error && pingError.name === "AbortError") {
           console.log("[Notifications] Server ping timed out");
         } else {
-          console.log("[Notifications] Server ping failed:", pingError instanceof Error ? pingError.message : "Unknown error");
+          console.log(
+            "[Notifications] Server ping failed:",
+            pingError instanceof Error ? pingError.message : "Unknown error",
+          );
         }
         return false;
       }
 
       const controller = new AbortController();
       const timeoutId = setTimeout(() => {
-        if (!controller.signal.aborted && !componentControllerRef.current?.signal.aborted) {
+        if (
+          !controller.signal.aborted &&
+          !componentControllerRef.current?.signal.aborted
+        ) {
           console.log("[Notifications] API check timeout, aborting...");
           controller.abort();
         }
@@ -424,16 +451,23 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
 
       try {
         console.log("[Notifications] Checking API availability...");
-        const result = await NetworkErrorHandler.safeFetch("/api/notifications?limit=1", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
+        const result = await NetworkErrorHandler.safeFetch(
+          "/api/notifications?limit=1",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            signal: controller.signal,
           },
-          signal: controller.signal,
-        }, "api-availability-check");
+          "api-availability-check",
+        );
 
         if (!result.success) {
-          console.log("[Notifications] API availability check failed:", result.error?.message);
+          console.log(
+            "[Notifications] API availability check failed:",
+            result.error?.message,
+          );
           return false;
         }
 
@@ -448,26 +482,35 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
         }
 
         const isAvailable = response.status !== 404;
-        console.log(`[Notifications] API check result: ${isAvailable ? 'available' : 'not available'} (status: ${response.status})`);
+        console.log(
+          `[Notifications] API check result: ${isAvailable ? "available" : "not available"} (status: ${response.status})`,
+        );
         return isAvailable;
       } catch (fetchError) {
         clearTimeout(timeoutId);
 
         // Handle specific fetch errors
         if (fetchError instanceof Error) {
-          if (fetchError.name === 'AbortError' ||
-              fetchError.message.includes('signal is aborted') ||
-              fetchError.message.includes('aborted') ||
-              fetchError.message.includes('The operation was aborted') ||
-              fetchError.message.includes('signal timed out') ||
-              fetchError.message.includes('signal is aborted without reason')) {
+          if (
+            fetchError.name === "AbortError" ||
+            fetchError.message.includes("signal is aborted") ||
+            fetchError.message.includes("aborted") ||
+            fetchError.message.includes("The operation was aborted") ||
+            fetchError.message.includes("signal timed out") ||
+            fetchError.message.includes("signal is aborted without reason")
+          ) {
             console.log("[Notifications] API check aborted");
             return false;
           }
-          if (fetchError.message.includes('Failed to fetch') ||
-              fetchError.message.includes('NetworkError') ||
-              fetchError.name === 'TypeError') {
-            console.log("[Notifications] Network error during API check:", fetchError.message);
+          if (
+            fetchError.message.includes("Failed to fetch") ||
+            fetchError.message.includes("NetworkError") ||
+            fetchError.name === "TypeError"
+          ) {
+            console.log(
+              "[Notifications] Network error during API check:",
+              fetchError.message,
+            );
             return false;
           }
         }
@@ -475,12 +518,14 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
       }
     } catch (error) {
       // Handle any remaining AbortErrors that might bubble up
-      if (error instanceof Error &&
-          (error.name === 'AbortError' ||
-           error.message.includes('signal is aborted') ||
-           error.message.includes('aborted') ||
-           error.message.includes('The operation was aborted') ||
-           error.message.includes('signal is aborted without reason'))) {
+      if (
+        error instanceof Error &&
+        (error.name === "AbortError" ||
+          error.message.includes("signal is aborted") ||
+          error.message.includes("aborted") ||
+          error.message.includes("The operation was aborted") ||
+          error.message.includes("signal is aborted without reason"))
+      ) {
         console.log("[Notifications] API check aborted in catch block");
         return false;
       }
@@ -506,18 +551,28 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
       if (typeof window === "undefined" || !window.location) return;
 
       // Prevent concurrent requests and check if component is still mounted
-      if (isRequestInProgressRef.current || componentControllerRef.current?.signal.aborted) {
+      if (
+        isRequestInProgressRef.current ||
+        componentControllerRef.current?.signal.aborted
+      ) {
         if (componentControllerRef.current?.signal.aborted) {
           console.log("[Notifications] Component unmounted, skipping request");
         } else {
-          console.log("[Notifications] Request already in progress, skipping...");
+          console.log(
+            "[Notifications] Request already in progress, skipping...",
+          );
         }
         return;
       }
 
       // Additional check to ensure we don't start requests on unmounted components
-      if (!componentControllerRef.current || componentControllerRef.current.signal.aborted) {
-        console.log("[Notifications] Component controller not available or aborted");
+      if (
+        !componentControllerRef.current ||
+        componentControllerRef.current.signal.aborted
+      ) {
+        console.log(
+          "[Notifications] Component controller not available or aborted",
+        );
         return;
       }
 
@@ -538,7 +593,10 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
         let handlerAttached = false;
 
         timeoutId = setTimeout(() => {
-          if (!controller.signal.aborted && !componentControllerRef.current?.signal.aborted) {
+          if (
+            !controller.signal.aborted &&
+            !componentControllerRef.current?.signal.aborted
+          ) {
             console.log(
               "[Notifications] Request timeout after 15s, aborting...",
             );
@@ -563,7 +621,7 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
 
         if (componentSignal && !componentSignal.aborted) {
           try {
-            componentSignal.addEventListener('abort', abortHandler);
+            componentSignal.addEventListener("abort", abortHandler);
             handlerAttached = true;
           } catch (e) {
             // Ignore if listener cannot be added
@@ -571,14 +629,20 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
         }
 
         try {
-          console.log("[Notifications] Making fetch request to /api/notifications");
-          const result = await NetworkErrorHandler.safeFetch("/api/notifications?limit=50", {
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json",
+          console.log(
+            "[Notifications] Making fetch request to /api/notifications",
+          );
+          const result = await NetworkErrorHandler.safeFetch(
+            "/api/notifications?limit=50",
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/json",
+              },
+              signal: controller.signal,
             },
-            signal: controller.signal,
-          }, "fetch-notifications");
+            "fetch-notifications",
+          );
 
           if (!result.success) {
             // Handle network errors gracefully
@@ -591,7 +655,7 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
                   setNotifications([]);
                   setUnreadCount(0);
                 },
-                stopPolling
+                stopPolling,
               );
             }
             return;
@@ -606,7 +670,7 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
           }
           if (handlerAttached && componentSignal && abortHandler) {
             try {
-              componentSignal.removeEventListener('abort', abortHandler);
+              componentSignal.removeEventListener("abort", abortHandler);
             } catch (e) {
               // Ignore cleanup errors
             }
@@ -616,11 +680,15 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
 
           // Check if component was unmounted during response processing
           if (componentControllerRef.current?.signal.aborted) {
-            console.log("[Notifications] Component unmounted during response processing");
+            console.log(
+              "[Notifications] Component unmounted during response processing",
+            );
             return;
           }
 
-          console.log(`[Notifications] Fetch response status: ${response.status}`);
+          console.log(
+            `[Notifications] Fetch response status: ${response.status}`,
+          );
 
           if (response.ok) {
             const data = await response.json();
@@ -700,9 +768,11 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
             console.log("[Notifications] Network error detected:", {
               message: fetchError.message,
               name: fetchError.name,
-              stack: fetchError.stack?.substring(0, 200)
+              stack: fetchError.stack?.substring(0, 200),
             });
-            console.log("[Notifications] Setting offline mode due to network error");
+            console.log(
+              "[Notifications] Setting offline mode due to network error",
+            );
             setIsConnected(false);
             setNotifications([]);
             setUnreadCount(0);
@@ -721,7 +791,7 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
           }
           if (handlerAttached && componentSignal && abortHandler) {
             try {
-              componentSignal.removeEventListener('abort', abortHandler);
+              componentSignal.removeEventListener("abort", abortHandler);
             } catch (cleanupError) {
               // Ignore cleanup errors - listener might already be removed
             }
@@ -824,106 +894,125 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
   }, []);
 
   // Mark notifications as read
-  const markAsRead = useCallback(async (notificationIds: string[]) => {
-    if (componentControllerRef.current?.signal.aborted) return; // Don't attempt if unmounted
+  const markAsRead = useCallback(
+    async (notificationIds: string[]) => {
+      if (componentControllerRef.current?.signal.aborted) return; // Don't attempt if unmounted
 
-    // Try Socket.IO first if connected
-    if (socket?.connected) {
-      try {
-        if (notificationIds.length === 1) {
-          socket.emit('mark_notification_read', { notificationId: notificationIds[0] });
-        } else {
-          // For multiple notifications, fall back to REST API
-          for (const id of notificationIds) {
-            socket.emit('mark_notification_read', { notificationId: id });
+      // Try Socket.IO first if connected
+      if (socket?.connected) {
+        try {
+          if (notificationIds.length === 1) {
+            socket.emit("mark_notification_read", {
+              notificationId: notificationIds[0],
+            });
+          } else {
+            // For multiple notifications, fall back to REST API
+            for (const id of notificationIds) {
+              socket.emit("mark_notification_read", { notificationId: id });
+            }
           }
+
+          // Optimistically update local state
+          setNotifications((prev) =>
+            prev.map((notification) =>
+              notificationIds.includes(notification.id)
+                ? { ...notification, isRead: true }
+                : notification,
+            ),
+          );
+
+          setUnreadCount((prev) => Math.max(0, prev - notificationIds.length));
+          return;
+        } catch (socketError) {
+          console.warn(
+            "Socket.IO markAsRead failed, falling back to REST:",
+            socketError,
+          );
+        }
+      }
+
+      // Fallback to REST API
+      if (!isConnected) return;
+
+      try {
+        const token = localStorage.getItem("authToken");
+        if (!token) return;
+
+        const controller = new AbortController();
+        const componentSignal = componentControllerRef.current?.signal;
+        let abortHandler: (() => void) | null = null;
+
+        // Abort this request if component unmounts
+        if (componentSignal && !componentSignal.aborted) {
+          abortHandler = () => {
+            if (!controller.signal.aborted) {
+              controller.abort();
+            }
+          };
+          componentSignal.addEventListener("abort", abortHandler);
         }
 
-        // Optimistically update local state
-        setNotifications(prev =>
-          prev.map(notification =>
-            notificationIds.includes(notification.id)
-              ? { ...notification, isRead: true }
-              : notification
-          )
+        const result = await NetworkErrorHandler.safeFetch(
+          "/api/notifications/mark-read",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ notificationIds }),
+            signal: controller.signal,
+          },
+          "mark-notifications-read",
         );
 
-        setUnreadCount(prev => Math.max(0, prev - notificationIds.length));
-        return;
-      } catch (socketError) {
-        console.warn('Socket.IO markAsRead failed, falling back to REST:', socketError);
-      }
-    }
-
-    // Fallback to REST API
-    if (!isConnected) return;
-
-    try {
-      const token = localStorage.getItem("authToken");
-      if (!token) return;
-
-      const controller = new AbortController();
-      const componentSignal = componentControllerRef.current?.signal;
-      let abortHandler: (() => void) | null = null;
-
-      // Abort this request if component unmounts
-      if (componentSignal && !componentSignal.aborted) {
-        abortHandler = () => {
-          if (!controller.signal.aborted) {
-            controller.abort();
+        if (!result.success) {
+          if (result.error?.isNetworkError) {
+            console.log(
+              "[Notifications] Network error marking notifications as read",
+            );
+            setIsConnected(false);
           }
-        };
-        componentSignal.addEventListener('abort', abortHandler);
-      }
+          return;
+        }
 
-      const result = await NetworkErrorHandler.safeFetch("/api/notifications/mark-read", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ notificationIds }),
-        signal: controller.signal,
-      }, "mark-notifications-read");
+        const response = result.response!;
 
-      if (!result.success) {
-        if (result.error?.isNetworkError) {
-          console.log("[Notifications] Network error marking notifications as read");
+        if (response.ok) {
+          const data = await response.json();
+          setUnreadCount(data.unreadCount || 0);
+          setNotifications((prev) =>
+            prev.map((n) =>
+              notificationIds.includes(n.id) ? { ...n, isRead: true } : n,
+            ),
+          );
+        } else {
+          // If request fails, mark as disconnected
           setIsConnected(false);
         }
-        return;
-      }
+      } catch (error) {
+        // Handle AbortError silently
+        if (
+          error instanceof Error &&
+          (error.name === "AbortError" ||
+            error.message.includes("signal is aborted") ||
+            error.message.includes("aborted") ||
+            error.message.includes("The operation was aborted"))
+        ) {
+          return;
+        }
 
-      const response = result.response!;
-
-      if (response.ok) {
-        const data = await response.json();
-        setUnreadCount(data.unreadCount || 0);
-        setNotifications((prev) =>
-          prev.map((n) =>
-            notificationIds.includes(n.id) ? { ...n, isRead: true } : n,
-          ),
-        );
-      } else {
-        // If request fails, mark as disconnected
-        setIsConnected(false);
+        console.warn("Failed to mark notifications as read:", error);
+        if (
+          error instanceof Error &&
+          error.message.includes("Failed to fetch")
+        ) {
+          setIsConnected(false);
+        }
       }
-    } catch (error) {
-      // Handle AbortError silently
-      if (error instanceof Error &&
-          (error.name === 'AbortError' ||
-           error.message.includes('signal is aborted') ||
-           error.message.includes('aborted') ||
-           error.message.includes('The operation was aborted'))) {
-        return;
-      }
-
-      console.warn("Failed to mark notifications as read:", error);
-      if (error instanceof Error && error.message.includes('Failed to fetch')) {
-        setIsConnected(false);
-      }
-    }
-  }, [isConnected]);
+    },
+    [isConnected],
+  );
 
   // Mark all notifications as read
   const markAllAsRead = useCallback(async () => {
@@ -932,16 +1021,19 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
     // Try Socket.IO first if connected
     if (socket?.connected) {
       try {
-        socket.emit('mark_all_notifications_read');
+        socket.emit("mark_all_notifications_read");
 
         // Optimistically update local state
-        setNotifications(prev =>
-          prev.map(notification => ({ ...notification, isRead: true }))
+        setNotifications((prev) =>
+          prev.map((notification) => ({ ...notification, isRead: true })),
         );
         setUnreadCount(0);
         return;
       } catch (socketError) {
-        console.warn('Socket.IO markAllAsRead failed, falling back to REST:', socketError);
+        console.warn(
+          "Socket.IO markAllAsRead failed, falling back to REST:",
+          socketError,
+        );
       }
     }
 
@@ -963,18 +1055,24 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
             controller.abort();
           }
         };
-        componentSignal.addEventListener('abort', abortHandler);
+        componentSignal.addEventListener("abort", abortHandler);
       }
 
-      const result = await NetworkErrorHandler.safeFetch("/api/notifications/mark-all-read", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        signal: controller.signal,
-      }, "mark-all-notifications-read");
+      const result = await NetworkErrorHandler.safeFetch(
+        "/api/notifications/mark-all-read",
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+        },
+        "mark-all-notifications-read",
+      );
 
       if (!result.success) {
         if (result.error?.isNetworkError) {
-          console.log("[Notifications] Network error marking all notifications as read");
+          console.log(
+            "[Notifications] Network error marking all notifications as read",
+          );
           setIsConnected(false);
         }
         return;
@@ -990,16 +1088,18 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
       }
     } catch (error) {
       // Handle AbortError silently
-      if (error instanceof Error &&
-          (error.name === 'AbortError' ||
-           error.message.includes('signal is aborted') ||
-           error.message.includes('aborted') ||
-           error.message.includes('The operation was aborted'))) {
+      if (
+        error instanceof Error &&
+        (error.name === "AbortError" ||
+          error.message.includes("signal is aborted") ||
+          error.message.includes("aborted") ||
+          error.message.includes("The operation was aborted"))
+      ) {
         return;
       }
 
       console.warn("Failed to mark all notifications as read:", error);
-      if (error instanceof Error && error.message.includes('Failed to fetch')) {
+      if (error instanceof Error && error.message.includes("Failed to fetch")) {
         setIsConnected(false);
       }
     }
@@ -1024,18 +1124,24 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
             controller.abort();
           }
         };
-        componentSignal.addEventListener('abort', abortHandler);
+        componentSignal.addEventListener("abort", abortHandler);
       }
 
-      const result = await NetworkErrorHandler.safeFetch("/api/notifications/clear-all", {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-        signal: controller.signal,
-      }, "clear-all-notifications");
+      const result = await NetworkErrorHandler.safeFetch(
+        "/api/notifications/clear-all",
+        {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+        },
+        "clear-all-notifications",
+      );
 
       if (!result.success) {
         if (result.error?.isNetworkError) {
-          console.log("[Notifications] Network error clearing all notifications");
+          console.log(
+            "[Notifications] Network error clearing all notifications",
+          );
           setIsConnected(false);
         }
         return;
@@ -1051,16 +1157,18 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
       }
     } catch (error) {
       // Handle AbortError silently
-      if (error instanceof Error &&
-          (error.name === 'AbortError' ||
-           error.message.includes('signal is aborted') ||
-           error.message.includes('aborted') ||
-           error.message.includes('The operation was aborted'))) {
+      if (
+        error instanceof Error &&
+        (error.name === "AbortError" ||
+          error.message.includes("signal is aborted") ||
+          error.message.includes("aborted") ||
+          error.message.includes("The operation was aborted"))
+      ) {
         return;
       }
 
       console.warn("Failed to clear notifications:", error);
-      if (error instanceof Error && error.message.includes('Failed to fetch')) {
+      if (error instanceof Error && error.message.includes("Failed to fetch")) {
         setIsConnected(false);
       }
     }
@@ -1077,22 +1185,35 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
     componentControllerRef.current = new AbortController();
 
     // Request browser notification permission for urgent notifications
-    if ('Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission().then(permission => {
-        console.log('[Notifications] Browser notification permission:', permission);
-      }).catch(error => {
-        console.log('[Notifications] Failed to request notification permission:', error);
-      });
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission()
+        .then((permission) => {
+          console.log(
+            "[Notifications] Browser notification permission:",
+            permission,
+          );
+        })
+        .catch((error) => {
+          console.log(
+            "[Notifications] Failed to request notification permission:",
+            error,
+          );
+        });
     }
 
     if (isAuthenticated && user) {
-      console.log("[Notifications] Initializing notification system for user:", user.id);
+      console.log(
+        "[Notifications] Initializing notification system for user:",
+        user.id,
+      );
 
       // Add delay to prevent race conditions with auth and check API availability
       const timeoutId = setTimeout(async () => {
         // Check if component was unmounted during the timeout
         if (componentControllerRef.current?.signal.aborted) {
-          console.log("[Notifications] Component unmounted during initialization timeout");
+          console.log(
+            "[Notifications] Component unmounted during initialization timeout",
+          );
           return;
         }
 
@@ -1109,35 +1230,45 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
           }
 
           if (apiAvailable) {
-            console.log("[Notifications] API available, starting notification system");
+            console.log(
+              "[Notifications] API available, starting notification system",
+            );
             try {
               await fetchNotifications(true);
               // Try to connect via Socket.IO first, fallback to polling if needed
               connectSocket();
             } catch (error) {
-              if (error instanceof Error &&
-                  (error.name === 'AbortError' ||
-                   error.message.includes('signal is aborted') ||
-                   error.message.includes('aborted') ||
-                   error.message.includes('The operation was aborted'))) {
+              if (
+                error instanceof Error &&
+                (error.name === "AbortError" ||
+                  error.message.includes("signal is aborted") ||
+                  error.message.includes("aborted") ||
+                  error.message.includes("The operation was aborted"))
+              ) {
                 console.log("[Notifications] Initial fetch was aborted");
                 return;
               }
-              console.warn("[Notifications] Error during initial fetch:", error);
+              console.warn(
+                "[Notifications] Error during initial fetch:",
+                error,
+              );
               // Set offline mode on initial fetch failure
               setIsConnected(false);
               setNotifications([]);
               setUnreadCount(0);
             }
           } else {
-            console.log("[Notifications] API not available, running in offline mode");
+            console.log(
+              "[Notifications] API not available, running in offline mode",
+            );
             setIsConnected(false);
             setNotifications([]);
             setUnreadCount(0);
           }
         } catch (initError) {
-          console.warn("[Notifications] Initialization failed, running in offline mode:",
-            initError instanceof Error ? initError.message : "Unknown error"
+          console.warn(
+            "[Notifications] Initialization failed, running in offline mode:",
+            initError instanceof Error ? initError.message : "Unknown error",
           );
           setIsConnected(false);
           setNotifications([]);
@@ -1152,7 +1283,10 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
         disconnectSocket();
         // Safely abort the component controller
         try {
-          if (componentControllerRef.current && !componentControllerRef.current.signal.aborted) {
+          if (
+            componentControllerRef.current &&
+            !componentControllerRef.current.signal.aborted
+          ) {
             componentControllerRef.current.abort();
           }
         } catch (abortError) {
@@ -1186,13 +1320,16 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
     stopPolling,
     checkNotificationsAPI,
     connectSocket,
-    disconnectSocket
+    disconnectSocket,
   ]);
 
   // Handle page visibility and network connectivity for efficient polling
   useEffect(() => {
     const handleVisibilityChange = () => {
-      console.log("[Notifications] Page visibility changed:", document.hidden ? 'hidden' : 'visible');
+      console.log(
+        "[Notifications] Page visibility changed:",
+        document.hidden ? "hidden" : "visible",
+      );
 
       if (document.hidden) {
         console.log("[Notifications] Page hidden, stopping polling");
@@ -1202,32 +1339,46 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
 
         // Check if component is still mounted
         if (componentControllerRef.current?.signal.aborted) {
-          console.log("[Notifications] Component unmounted, skipping visibility refresh");
+          console.log(
+            "[Notifications] Component unmounted, skipping visibility refresh",
+          );
           return;
         }
 
         // Refresh when page becomes visible if it's been a while
         const timeSinceLastFetch = Date.now() - lastFetchTimeRef.current;
-        console.log(`[Notifications] Time since last fetch: ${timeSinceLastFetch}ms`);
+        console.log(
+          `[Notifications] Time since last fetch: ${timeSinceLastFetch}ms`,
+        );
 
         if (timeSinceLastFetch > 60000) {
           // 60 seconds
-          console.log("[Notifications] Refreshing notifications due to visibility change");
+          console.log(
+            "[Notifications] Refreshing notifications due to visibility change",
+          );
           try {
             // Use async/await with proper error handling
-            fetchNotifications(false).catch(error => {
-              if (error instanceof Error &&
-                  (error.name === 'AbortError' ||
-                   error.message.includes('signal is aborted') ||
-                   error.message.includes('aborted') ||
-                   error.message.includes('The operation was aborted'))) {
+            fetchNotifications(false).catch((error) => {
+              if (
+                error instanceof Error &&
+                (error.name === "AbortError" ||
+                  error.message.includes("signal is aborted") ||
+                  error.message.includes("aborted") ||
+                  error.message.includes("The operation was aborted"))
+              ) {
                 console.log("[Notifications] Visibility fetch was aborted");
                 return;
               }
-              console.warn("[Notifications] Error during visibility change fetch:", error);
+              console.warn(
+                "[Notifications] Error during visibility change fetch:",
+                error,
+              );
             });
           } catch (syncError) {
-            console.warn("[Notifications] Synchronous error during visibility fetch:", syncError);
+            console.warn(
+              "[Notifications] Synchronous error during visibility fetch:",
+              syncError,
+            );
           }
         }
         console.log("[Notifications] Starting polling after visibility change");
@@ -1238,11 +1389,17 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
     // Handle network connectivity changes
     const handleOnline = () => {
       console.log("[Notifications] Network connection restored");
-      if (isAuthenticated && user && !componentControllerRef.current?.signal.aborted) {
+      if (
+        isAuthenticated &&
+        user &&
+        !componentControllerRef.current?.signal.aborted
+      ) {
         // Attempt to reconnect when coming back online
         setTimeout(() => {
           fetchNotifications(false).catch(() => {
-            console.log("[Notifications] Failed to reconnect after coming online");
+            console.log(
+              "[Notifications] Failed to reconnect after coming online",
+            );
           });
         }, 2000);
       }
@@ -1307,12 +1464,16 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
     );
   } catch (error) {
     // Handle AbortErrors specifically to prevent them from bubbling up
-    if (error instanceof Error &&
-        (error.name === 'AbortError' ||
-         error.message.includes('signal is aborted') ||
-         error.message.includes('aborted') ||
-         error.message.includes('The operation was aborted'))) {
-      console.log("[Notifications] AbortError caught in provider boundary, continuing without notifications");
+    if (
+      error instanceof Error &&
+      (error.name === "AbortError" ||
+        error.message.includes("signal is aborted") ||
+        error.message.includes("aborted") ||
+        error.message.includes("The operation was aborted"))
+    ) {
+      console.log(
+        "[Notifications] AbortError caught in provider boundary, continuing without notifications",
+      );
       return <>{children}</>;
     }
 
