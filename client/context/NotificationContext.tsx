@@ -479,7 +479,8 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
           (error.name === 'AbortError' ||
            error.message.includes('signal is aborted') ||
            error.message.includes('aborted') ||
-           error.message.includes('The operation was aborted'))) {
+           error.message.includes('The operation was aborted') ||
+           error.message.includes('signal is aborted without reason'))) {
         console.log("[Notifications] API check aborted in catch block");
         return false;
       }
