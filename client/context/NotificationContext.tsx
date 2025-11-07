@@ -459,7 +459,8 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
               fetchError.message.includes('signal is aborted') ||
               fetchError.message.includes('aborted') ||
               fetchError.message.includes('The operation was aborted') ||
-              fetchError.message.includes('signal timed out')) {
+              fetchError.message.includes('signal timed out') ||
+              fetchError.message.includes('signal is aborted without reason')) {
             console.log("[Notifications] API check aborted");
             return false;
           }
