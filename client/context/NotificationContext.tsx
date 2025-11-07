@@ -662,7 +662,8 @@ const NotificationProviderInternal: React.FC<NotificationProviderProps> = ({
             (fetchError.name === "AbortError" ||
               fetchError.message.includes("signal is aborted") ||
               fetchError.message.includes("aborted") ||
-              fetchError.message.includes("The operation was aborted"))
+              fetchError.message.includes("The operation was aborted") ||
+              fetchError.message.includes("signal is aborted without reason"))
           ) {
             console.log("[Notifications] Fetch request was aborted");
             return;
