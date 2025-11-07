@@ -155,7 +155,8 @@ export const StorageProvider: React.FC<StorageProviderProps> = ({
         if (
           fetchError.name === "AbortError" ||
           fetchError.message?.includes("signal is aborted") ||
-          fetchError.message?.includes("aborted")
+          fetchError.message?.includes("aborted") ||
+          fetchError.message?.includes("signal is aborted without reason")
         ) {
           console.log("[StorageContext] Storage stats request was aborted (timeout or cleanup)");
           return;
@@ -253,7 +254,8 @@ export const StorageProvider: React.FC<StorageProviderProps> = ({
           // Handle JSON parsing errors (like when response is aborted)
           if (
             jsonError.name === "AbortError" ||
-            jsonError.message?.includes("signal is aborted")
+            jsonError.message?.includes("signal is aborted") ||
+            jsonError.message?.includes("signal is aborted without reason")
           ) {
             console.log("Response parsing was aborted");
             return;
@@ -266,7 +268,8 @@ export const StorageProvider: React.FC<StorageProviderProps> = ({
       if (
         error?.name === "AbortError" ||
         error?.message?.includes("signal is aborted") ||
-        error?.message?.includes("aborted")
+        error?.message?.includes("aborted") ||
+        error?.message?.includes("signal is aborted without reason")
       ) {
         console.log("[StorageContext] Storage stats request was aborted (timeout or cleanup)");
         return;
