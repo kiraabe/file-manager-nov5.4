@@ -8,6 +8,7 @@ import * as XLSX from "xlsx";
 import archiver from "archiver";
 import ExcelJS from "exceljs";
 import { ChartJSNodeCanvas } from "chartjs-node-canvas";
+import UAParser from "ua-parser-js";
 import {
   File,
   User,
@@ -481,7 +482,6 @@ const exportEnhancedSecurityHistory = async (startDate: Date, endDate: Date) => 
         // If JSON parsing fails, try to parse user agent manually
         if (userAgent && userAgent !== 'unknown') {
           try {
-            const UAParser = require('ua-parser-js');
             const parser = new UAParser(userAgent);
             const result = parser.getResult();
 

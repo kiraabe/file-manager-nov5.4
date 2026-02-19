@@ -1,5 +1,7 @@
 import { Request } from 'express';
 import * as geoip from 'geoip-lite';
+import crypto from 'crypto';
+import { Op } from 'sequelize';
 import { SecurityAudit, FileActivity } from '../db/connection';
 import { getClientIP, getUserAgent } from '../utils/activityLogger';
 import GeolocationService from './geolocationService';
@@ -165,7 +167,7 @@ function generateDeviceFingerprint(req: Request): string {
     headers['connection']
   ].filter(Boolean).join('|');
   
-  return require('crypto')
+  return crypto
     .createHash('sha256')
     .update(fingerprintData)
     .digest('hex')
@@ -306,7 +308,7 @@ async function detectSuspiciousActivity(
         ip_address: clientIp,
         event_type: 'failed_login',
         created_at: {
-          [require('sequelize').Op.gte]: lastHour
+          [Op.gte]: lastHour
         }
       }
     });
@@ -317,7 +319,7 @@ async function detectSuspiciousActivity(
         email: email.toLowerCase(),
         event_type: 'failed_login',
         created_at: {
-          [require('sequelize').Op.gte]: lastHour
+          [Op.gte]: lastHour
         }
       },
       distinct: true,

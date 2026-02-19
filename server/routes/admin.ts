@@ -18,6 +18,7 @@ import {
 } from "../middleware/maintenance";
 import bcrypt from "bcryptjs";
 import { Op, QueryTypes } from "sequelize";
+import UAParser from "ua-parser-js";
 import { getClientIP } from "../utils/activityLogger";
 import {
   requirePermission,
@@ -2589,7 +2590,6 @@ export const getLoginHistory = async (req: Request, res: Response) => {
               // For legacy events, try to parse user agent if available
               if (event.user_agent && event.user_agent !== "unknown") {
                 try {
-                  const UAParser = require("ua-parser-js");
                   const parser = new UAParser(event.user_agent);
                   const result = parser.getResult();
 
@@ -2616,7 +2616,6 @@ export const getLoginHistory = async (req: Request, res: Response) => {
           } else if (event.user_agent && event.user_agent !== "unknown") {
             // No details but have user agent - parse it
             try {
-              const UAParser = require("ua-parser-js");
               const parser = new UAParser(event.user_agent);
               const result = parser.getResult();
 

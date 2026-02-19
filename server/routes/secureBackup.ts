@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import fs from "fs";
 import { cloudBackupService } from "../services/cloudBackupService";
 import { notificationService } from "../services/notificationService";
 import { backupLogger } from "../services/backupLogger";
@@ -219,7 +220,6 @@ export const downloadEncryptedBackup = async (req: Request, res: Response) => {
         console.error("Download error:", err);
       }
       // Clean up temp file
-      const fs = require("fs");
       if (fs.existsSync(outputPath)) {
         fs.unlinkSync(outputPath);
       }

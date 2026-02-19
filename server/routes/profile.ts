@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
+import { Op } from "sequelize";
 import {
   User,
   File,
@@ -76,7 +77,6 @@ export const handleUpdateProfile = async (req: Request, res: Response) => {
 
     // Check if email is already taken by another user
     if (email !== user.email) {
-      const { Op } = require("sequelize");
       const existingUser = await User.findOne({
         where: {
           email,

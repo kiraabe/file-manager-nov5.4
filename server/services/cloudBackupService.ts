@@ -9,6 +9,7 @@ import { Upload } from "@aws-sdk/lib-storage";
 import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
+import { Op } from "sequelize";
 import { backupService } from "./backupService";
 import { SystemSettings } from "../db/connection";
 
@@ -420,7 +421,7 @@ class CloudBackupService {
       const settings = await SystemSettings.findAll({
         where: {
           key: {
-            [require("sequelize").Op.like]: "backup_metadata_%",
+            [Op.like]: "backup_metadata_%",
           },
         },
       });
@@ -451,7 +452,7 @@ class CloudBackupService {
       const settings = await SystemSettings.findAll({
         where: {
           key: {
-            [require("sequelize").Op.like]: "backup_metadata_%",
+            [Op.like]: "backup_metadata_%",
           },
         },
       });
@@ -482,7 +483,7 @@ class CloudBackupService {
       const settings = await SystemSettings.findAll({
         where: {
           key: {
-            [require("sequelize").Op.like]: "backup_metadata_%",
+            [Op.like]: "backup_metadata_%",
           },
         },
       });
