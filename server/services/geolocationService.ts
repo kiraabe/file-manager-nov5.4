@@ -372,8 +372,7 @@ class GeolocationService {
   ): Promise<void> {
     try {
       // Dynamically import to avoid circular dependencies and get the initialized models
-      const getModels = (await import('../models/postgresql-optimized.js')).default;
-      const models = getModels();
+      const { models } = await import('../db/postgresql-init.js');
       const { FileActivity } = models;
 
       await FileActivity.create({
