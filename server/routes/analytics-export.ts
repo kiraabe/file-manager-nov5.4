@@ -8,7 +8,8 @@ import * as XLSX from "xlsx";
 import archiver from "archiver";
 import ExcelJS from "exceljs";
 import { ChartJSNodeCanvas } from "chartjs-node-canvas";
-import { UAParser } from "ua-parser-js";
+import * as UAParserModule from "ua-parser-js";
+const UAParser = (UAParserModule as any).UAParser || (UAParserModule as any).default;
 import {
   File,
   User,

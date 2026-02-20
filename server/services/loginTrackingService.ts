@@ -123,7 +123,8 @@ function getLocationFromIP(ip: string) {
  */
 async function extractBrowserInfo(userAgent: string) {
   try {
-    const { UAParser } = await import('ua-parser-js');
+    const UAParserModule = await import('ua-parser-js');
+    const UAParser = (UAParserModule as any).UAParser || (UAParserModule as any).default;
     const parser = new UAParser(userAgent);
     const result = parser.getResult();
 

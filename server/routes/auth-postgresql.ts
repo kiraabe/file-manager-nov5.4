@@ -5,7 +5,8 @@ import { models } from "../db/postgresql-init";
 import { getClientIP, getUserAgent } from "../utils/activityLogger";
 import GeolocationService from "../services/geolocationService";
 import { v4 as uuidv4 } from "uuid";
-import { UAParser } from "ua-parser-js";
+import * as UAParserModule from "ua-parser-js";
+const UAParser = (UAParserModule as any).UAParser || (UAParserModule as any).default;
 import {
   LoginProtectionService,
   autoUnlockExpiredAccounts,

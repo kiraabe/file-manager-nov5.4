@@ -18,7 +18,8 @@ import {
 } from "../middleware/maintenance";
 import bcrypt from "bcryptjs";
 import { Op, QueryTypes } from "sequelize";
-import { UAParser } from "ua-parser-js";
+import * as UAParserModule from "ua-parser-js";
+const UAParser = (UAParserModule as any).UAParser || (UAParserModule as any).default;
 import { getClientIP } from "../utils/activityLogger";
 import {
   requirePermission,
@@ -5235,7 +5236,8 @@ export const getNetworkDiagnostics = async (req: Request, res: Response) => {
     };
 
     try {
-      const { UAParser } = await import("ua-parser-js");
+      const UAParserModule = await import("ua-parser-js");
+      const UAParser = (UAParserModule as any).UAParser || (UAParserModule as any).default;
       const parser = new UAParser(userAgent);
       uaResult = parser.getResult();
     } catch (error) {
