@@ -18,7 +18,7 @@ import {
 } from "../middleware/maintenance";
 import bcrypt from "bcryptjs";
 import { Op, QueryTypes } from "sequelize";
-import UAParser from "ua-parser-js";
+import { UAParser } from "ua-parser-js";
 import { getClientIP } from "../utils/activityLogger";
 import {
   requirePermission,

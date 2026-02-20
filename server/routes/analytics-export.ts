@@ -8,7 +8,7 @@ import * as XLSX from "xlsx";
 import archiver from "archiver";
 import ExcelJS from "exceljs";
 import { ChartJSNodeCanvas } from "chartjs-node-canvas";
-import UAParser from "ua-parser-js";
+import { UAParser } from "ua-parser-js";
 import {
   File,
   User,
